@@ -11,13 +11,13 @@ classDiagram
   }
   class Chamada {
     fapiInteractionId
-    papel
+    role
     contraparte
   }
   class Medicao {
     fonte
-    inicioEnvio
-    fimResposta
+    timestamp
+    processTimespan
     statusCode
     desfecho
     origemDoStatus

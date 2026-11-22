@@ -27,12 +27,13 @@ erDiagram
   EVENTO_MEDICAO {
     uuid chave_do_evento PK
     uuid fapi_interaction_id
-    string papel "CLIENT ou SERVER"
+    string role "CLIENT ou SERVER"
     string fonte "coletor ou gateway"
-    datetime64 inicio_envio
-    datetime64 fim_resposta
-    string metodo
-    string endpoint_template
+    datetime64 timestamp
+    float64 process_timespan
+    string http_method
+    string endpoint
+    string endpoint_uri_prefix
     uint16 status_code
     string desfecho
     string origem_do_status
@@ -95,7 +96,7 @@ erDiagram
   }
   RESULTADO_PAR {
     uuid fapi_interaction_id
-    string papel
+    string role
     datetime janela FK
     uint32 versao_janela
     string conciliacao
@@ -123,7 +124,7 @@ erDiagram
     string estado
     uuid organizacao
     string endpoint
-    string metodo
+    string http_method
     date dia
     uint64 contagem
     string evidencias
@@ -144,7 +145,7 @@ erDiagram
     date dia
     uuid organizacao
     string endpoint
-    string metodo
+    string http_method
     string indicador
     float64 valor
     string situacao "provisório ou fechado"
@@ -154,7 +155,7 @@ erDiagram
 ## ClickHouse
 | Tabela | Conteúdo | Motor e chave | Retenção |
 |---|---|---|---|
-| `eventos_medicao` | Medições CLIENT e SERVER | `ReplacingMergeTree(recebido_em)`, `ORDER BY (papel, server_org_id, toStartOfHour(inicio_envio), fapi_interaction_id, chave_do_evento)`, partição por dia | [PA08](../07-gerenciamento/perguntas.md#pa08), mínimo de 30 dias |
+| `eventos_medicao` | Medições CLIENT e SERVER, com os nomes de coluna oficiais em `snake_case` | `ReplacingMergeTree(recebido_em)`, `ORDER BY (role, server_org_id, toStartOfHour(timestamp), fapi_interaction_id, chave_do_evento)`, partição por dia | [PA08](../07-gerenciamento/perguntas.md#pa08), mínimo de 30 dias |
 | `itens_reporte` | Itens de cada lote, como vão sair | `ReplacingMergeTree`, `ORDER BY (role, toStartOfHour(timestamp), fapi_interaction_id, lote_id, posicao)` | Igual |
 | `lotes_reporte` e `respostas_oficiais` | Cabeçalho do lote e resposta por item | `MergeTree`, por `lote_id` | 13 meses |
 | `resultados_item` | Validação de cada item | `MergeTree`, por dia e validação | 13 meses |

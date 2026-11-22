@@ -10,15 +10,17 @@ Quando duas fontes divergem, vale esta ordem. Uma divergência que afete comport
 5. FAQ e páginas de orientação
 6. Decisões deste projeto (premissas, regras de produto e ADRs)
 
+Uma decisão deste projeto **acrescenta** à regra oficial (uma validação a mais, um aviso antes do prazo), mas não a contraria. Afastar-se da regra oficial só com um ADR que diga o motivo; sem ADR, vale a oficial. Hoje não há nenhum desvio registrado.
+
 A telemetria da POC é só estudo e não entra nessa ordem.
 
 ## Fontes usadas
 
-Lidas em 22/11/2026. A versão de cada página do portal é a da leitura; o portal muda a cada release da PCM (ciclos A a D por ano, [F28](#f28)). Página publicada não prova vigência para uma instituição específica.
+Lidas em 22/11/2026, na versão vigente nessa data. Toda regra marcada `Oficial` em [regras de negócio](../01-requisitos/regras-de-negocio.md) cita uma fonte desta tabela. A versão de cada página do portal é a da leitura; o portal muda a cada release da PCM (ciclos A a D por ano, [F28](#f28)). Página publicada não prova vigência para uma instituição específica.
 
 | ID | Fonte | Usada para |
 |---|---|---|
-| <a id="f01"></a>F01 | [OpenAPI "PCM-Openapi", página "Telemetria v3.9.3"](https://github.com/OpenBanking-Brasil/pcm-specs) (`PCM-current.openapi.yaml`) | Endpoints de reporte, schemas, enums, respostas 200/207, status do reporte |
+| <a id="f01"></a>F01 | [OpenAPI "PCM-Openapi" — `PCM-current.openapi.yaml`, branch `feature/correct-paths`](https://github.com/OpenBanking-Brasil/pcm-specs/blob/feature/correct-paths/PCM-current.openapi.yaml), publicado na página "Telemetria v3.9.3" ([F03](#f03)). No `main` do mesmo repositório: `PCM-v390.openapi.yaml` | Endpoints de reporte, schemas, enums, respostas 200/207, status do reporte |
 | <a id="f02"></a>F02 | [Visão Geral dos Campos da PCM (v18)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1845428237) | Matriz de campos por domínio e papel |
 | <a id="f03"></a>F03 | [Documentação da API — PCM (v14)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1062109185) | O que é a PCM, envio assíncrono e "póstumo" |
 | <a id="f04"></a>F04 | [Reporte (v56)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/37879861) | Modelos CLIENT e SERVER, `fapiInteractionId`, lote misto, janela de 7 dias |
@@ -34,13 +36,13 @@ Lidas em 22/11/2026. A versão de cada página do portal é a da leitura; o port
 | <a id="f14"></a>F14 | [Troubleshooting — PCM (v7)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/46170119) | Tipos de erro e formato das mensagens |
 | <a id="f17"></a>F17 | [Reportes CIBA na PCM — Guia de Implementação (v3)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/2216984595) | Escopo futuro |
 | <a id="f19"></a>F19 | [Release Notes (v31)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1118306305) | Mudanças de 2025 e 2026, nova definição de `processTimespan` (2026D) |
-| <a id="f20"></a>F20 | [IN BCB nº 706, de 29/01/2026 — Manual de Monitoramento v3.0](https://www.bcb.gov.br/estabilidadefinanceira/buscanormas) | Obrigação de reportar, SLA de envio, conformidade do `additionalInfo`, medidas, divulgação |
-| <a id="f21"></a>F21 | IN BCB nº 575, de 20/12/2024 (revogada pela 706) | Comparação com a versão anterior |
-| <a id="f22"></a>F22 | [SLA de Envio de Reportes — 95% até 08:00 de D+1](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1212186625) e [SLA — 99% até 7 dias](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1506934785) | Fórmulas dos SLAs e tratamento do timeout |
-| <a id="f23"></a>F23 | [Reportes Descartados](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1212088347) e [Qualidade de Dados](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1212219393) | Tickets e evidências |
+| <a id="f20"></a>F20 | [IN BCB nº 706, de 29/01/2026 (DOU de 02/02/2026) — Manual de Monitoramento v3.0](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Instru%C3%A7%C3%A3o%20Normativa%20BCB&numero=706) | Obrigação de reportar, SLA de envio, conformidade do `additionalInfo`, medidas, divulgação |
+| <a id="f21"></a>F21 | [IN BCB nº 575, de 20/12/2024 — Manual de Monitoramento v2.0](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Instru%C3%A7%C3%A3o%20Normativa%20BCB&numero=575) (revogada pela 706) | Comparação com a versão anterior |
+| <a id="f22"></a>F22 | [SLA de Envio de Reportes — 95% até 08:00 de D+1 (v6)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1212186625) e [SLA — 99% até 7 dias (v6)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1506934785) | Fórmulas dos SLAs e tratamento do timeout |
+| <a id="f23"></a>F23 | [Reportes Descartados (v4)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1212088347) e [Qualidade de Dados (v3)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1212219393) | Tickets e evidências |
 | <a id="f25"></a>F25 | [Regras de Validação — SG (v6)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1212285004) | Regras condicionais de qualidade em `/token` |
 | <a id="f28"></a>F28 | [Calendário de releases (v2)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1157595137) | Ciclos de release da PCM |
-| <a id="f30"></a>F30 | IN BCB nº 615/2025 — Manual de APIs 7.0 (a mesma fonte F01 do Simulador) | Timeout de 15 s e SLA de tempo de resposta por classe |
+| <a id="f30"></a>F30 | [IN BCB nº 615/2025 — Manual de APIs 7.0](https://www.bcb.gov.br/content/estabilidadefinanceira/especialnor/IN615.pdf) (a mesma fonte F01 do Simulador). **Vigência a confirmar** ([PA23](../07-gerenciamento/perguntas.md#pa23)) | Timeout de 15 s e SLA de tempo de resposta por classe |
 
 ## <a id="contradicoes"></a>Contradições conhecidas entre fontes
 Cada uma virou pergunta em [perguntas](../07-gerenciamento/perguntas.md). Até a resposta, vale a fonte mais alta na ordem acima.

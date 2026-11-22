@@ -4,8 +4,8 @@ Premissas valem para **toda** a documentação e para todo o desenvolvimento. Qu
 
 **Situação:** rascunho, aguardando revisão ([PA16](../07-gerenciamento/perguntas.md#pa16)).
 
-## <a id="pr01"></a>PR01 — O padrão é a regra oficial da PCM
-Campos, prazos, papéis e fórmulas de indicador seguem a documentação oficial da PCM. Se a regra oficial existe, ela vale. Uma meta interna pode ser **mais rígida** que a oficial, para avisar antes, mas nunca mais frouxa. A [ordem das fontes](referencias.md#ordem-das-fontes) resolve conflitos.
+## <a id="pr01"></a>PR01 — O padrão é a regra oficial do Open Finance
+Nomes de campos, códigos, status, eventos, prazos, validações e fórmulas de indicador seguem a documentação pública e vigente do Open Finance Brasil e do Banco Central, nunca a POC nem suposição. Toda regra derivada dela cita a fonte, com link e versão, em [referências](referencias.md). Se a regra oficial existe, ela vale; afastar-se dela só com um ADR que diga o motivo. Uma meta interna pode ser **mais rígida** que a oficial, para avisar antes, mas nunca mais frouxa. A [ordem das fontes](referencias.md#ordem-das-fontes) resolve conflitos.
 
 ## <a id="pr02"></a>PR02 — O PCM antecipa; não substitui
 O resultado do PCM é uma **previsão** do que a PCM oficial vai apontar. Ele não muda o reporte oficial nem o número oficial. Quando a PCM oficial e o PCM discordarem, vale a oficial, e a diferença vira defeito do PCM a investigar.
