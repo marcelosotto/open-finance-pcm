@@ -1,0 +1,49 @@
+# PCM — Validação antecipada da Plataforma de Coleta de Métricas
+
+Toda participante do Open Finance Brasil reporta à **PCM oficial**, a Plataforma de Coleta de Métricas do ecossistema, as chamadas de API que faz e que recebe. Hoje uma não conformidade só aparece depois que a PCM oficial processa os dados. Este módulo valida **antes**: confere o lote de reporte com as regras oficiais, vigia os prazos de envio, concilia o que foi medido com o que vai ser reportado, estima o que as outras participantes vão reportar sobre as mesmas chamadas e calcula os indicadores antes do ecossistema.
+
+É um dos quatro módulos da plataforma de consumo de Open Finance: Simulador, Coletor, MQD e PCM. O Coletor produz a medição que o PCM consome ([contrato de entrada](docs/01-requisitos/contrato-de-entrada.md)).
+
+## Situação
+**Só documentação.** Nenhum código foi escrito. As regras estão em rascunho, à espera de revisão, e há [perguntas em aberto](docs/07-gerenciamento/perguntas.md). Não há POC de PCM; o que foi aproveitado da telemetria da POC está no [confronto](docs/01-requisitos/confronto-com-a-poc.md).
+
+## Stack (proposta)
+- Back-end: .NET 10, monólito modular com ingestão separada ([ADR-001](docs/05-adr/ADR-001-stack-dotnet-clickhouse-mongodb.md), [ADR-006](docs/05-adr/ADR-006-monolito-modular.md))
+- Ingestão: endpoint próprio e log durável, sem expor o broker ([ADR-002](docs/05-adr/ADR-002-ingestao-por-endpoint-e-log-duravel.md))
+- Dados: ClickHouse para eventos e indicadores, MongoDB para regras e ocorrências
+- Telas: menu PCM no back-office comum da plataforma
+
+## Fluxo de trabalho
+1. Discutir e aprovar a documentação em `docs/`, caso de uso por caso de uso.
+2. Gerar a constituição pelo [insumo](docs/07-gerenciamento/insumo-da-constituicao.md) e rodar o Spec Kit na ordem da [sequência de specs](docs/07-gerenciamento/sequencia-de-specs.md).
+3. Implementar em `src/`, com testes em `tests/`.
+
+## Por onde começar
+| Preciso… | Onde encontrar |
+|---|---|
+| Entender o objetivo e o escopo | [Termo de abertura](docs/00-visao-geral/termo-de-abertura.md) · [Premissas](docs/00-visao-geral/premissas.md) |
+| Decidir os pontos em aberto | [Perguntas](docs/07-gerenciamento/perguntas.md) |
+| Ler as regras | [Regras de negócio](docs/01-requisitos/regras-de-negocio.md) · [Catálogo de validações](docs/01-requisitos/catalogo-de-validacoes.md) · [Campos](docs/01-requisitos/campos-obrigatorios.md) |
+| Saber o que o PCM recebe | [Contrato de entrada](docs/01-requisitos/contrato-de-entrada.md) |
+| Discutir os casos de uso | [Casos de uso](docs/01-requisitos/casos-de-uso/README.md) · [Cenários Gherkin](docs/01-requisitos/gherkin/) |
+| Entender a arquitetura | [C1](docs/02-arquitetura/c4/C1-contexto.md) · [C2](docs/02-arquitetura/c4/C2-conteineres.md) · [C3](docs/02-arquitetura/c4/C3-componentes.md) · [C4](docs/02-arquitetura/c4/C4-codigo.md) · [Domínio](docs/03-design/classes/modelo-de-dominio.md) · [Sequências](docs/03-design/sequencia/README.md) · [Dados](docs/04-dados/modelo-de-dados.md) |
+| Ver as decisões técnicas | [ADRs](docs/05-adr/README.md) |
+| Testar | [Estratégia de testes](docs/06-testes/estrategia-de-testes.md) |
+| Ver riscos e specs | [Riscos](docs/07-gerenciamento/riscos.md) · [Sequência de specs](docs/07-gerenciamento/sequencia-de-specs.md) |
+
+## Estrutura
+```
+docs/
+  00-visao-geral/          Termo de abertura, premissas, personas, referências
+  01-requisitos/           Regras, catálogo de validações, requisitos, contrato de entrada,
+                           casos de uso, Gherkin, telas, glossário, confronto com a POC
+  02-arquitetura/c4/       C1 Contexto, C2 Contêineres, C3 Componentes, C4 Código
+  03-design/               Modelo de domínio e diagramas de sequência
+  04-dados/                Modelo de dados (MER)
+  05-adr/                  Architecture Decision Records
+  06-testes/               Estratégia de testes
+  07-gerenciamento/        Perguntas, sequência de specs, insumo da constituição, riscos
+  08-front-end/            Telas do menu PCM
+```
+
+Para ler como site: `pip install mkdocs-material` e `mkdocs serve`.
