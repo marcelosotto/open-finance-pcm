@@ -20,7 +20,7 @@ Não há POC de PCM. Estas perguntas definem o escopo e foram levantadas **antes
 | ID | Pergunta e resposta |
 |---|---|
 | <a id="pa07"></a>PA07 | ~~Qual o atraso aceitável entre a chamada e o alerta?~~ **Respondida:** minutos para prazo em risco e quebra de regra de campo; até 1 hora para pareamento e tendência ([RNF02](../01-requisitos/requisitos.md#rnf03)). |
-| <a id="pa08"></a>PA08 | ~~Por quanto tempo guardamos eventos e resultados?~~ **Proposta aprovada:** log de ingestão de 30 dias, eventos e resultados por item de 90 dias, divergências e indicadores de 13 meses. **Pendente de:** jurídico/DPO. |
+| <a id="pa08"></a>PA08 | ~~Por quanto tempo guardamos eventos e resultados?~~ **Proposta aprovada:** log de ingestão de 30 dias, eventos e resultados por item de 90 dias, divergências e indicadores de 13 meses. **Pendente de:** jurídico/DPO, que revisa também o acesso de operação do fornecedor do ClickHouse gerenciado (BYOC, só pelo plano de controle; [PA18](#pa18)). |
 | <a id="pa09"></a>PA09 | ~~Para onde vão os alertas?~~ **Respondida:** três níveis. Informativo só no painel; amarelo no painel e no chat do time; vermelho também na ferramenta de incidentes, com cópia para conformidade quando houver impacto regulatório ([RN73](../01-requisitos/regras-de-negocio.md#rn73)). |
 | <a id="pa10"></a>PA10 | ~~Tela própria ou back-office comum?~~ **Respondida:** back-office comum da plataforma, com um menu PCM. |
 | <a id="pa11"></a>PA11 | ~~Metas internas: oficiais ou mais rígidas?~~ **Respondida:** a meta oficial é o limite vermelho; uma margem configurável antes dela é o amarelo (por exemplo, 80% do caminho até a meta) ([RN61](../01-requisitos/regras-de-negocio.md#rn61)). |
@@ -32,7 +32,9 @@ Não há POC de PCM. Estas perguntas definem o escopo e foram levantadas **antes
 |---|---|
 | <a id="pa13"></a>PA13 | ~~Stack?~~ **Respondida:** .NET 10, ClickHouse para eventos e agregados, MongoDB para cadastro e tratamento; Redis só se precisar. |
 | <a id="pa14"></a>PA14 | ~~Como os eventos chegam?~~ **Respondida:** cada módulo tem o próprio ingestor. A biblioteca de medição envia ao Validador PCM por HTTP, com lotes JSON comprimidos com gzip, só metadados; gRPC fica como evolução, se o teste de carga pedir ([ADR-002](../05-adr/ADR-002-ingestao-por-endpoint-e-log-duravel.md)). |
-| <a id="pa18"></a>PA18 | ~~Qual broker?~~ **Proposta:** Kafka, sempre atrás do ingestor, com releitura de 30 dias; Redpanda no ambiente local. **Pendente de:** time de infra (confirmar que Kafka, ClickHouse e MongoDB já são operados). **Requisito:** tudo roda 100% local com docker compose ([RNF11](../01-requisitos/requisitos.md#rnf11)). |
+| <a id="pa18"></a>PA18 | ~~Qual broker e que bases a infra já opera?~~ **Respondida em 23/11/2026 pelo time de infra:** **Kafka**, que a instituição já opera, sempre atrás do ingestor, com releitura de 30 dias; RabbitMQ Streams deixa de ser alternativa. Um **cluster Kafka compartilhado** pela plataforma, com tópicos separados por módulo (Validador MQD, Validador PCM, Coletor), cada um com ACL e retenção próprias. **ClickHouse gerenciado no modelo BYOC** (Bring Your Own Cloud): roda na conta de nuvem da instituição (dados, discos e rede dela), e o fornecedor do ClickHouse opera só pelo plano de controle; um banco por módulo, partição mensal e TTL pela retenção. **MongoDB** para cadastro e tratamento; Redis só se precisar. No ambiente local: Redpanda e contêineres de ClickHouse e MongoDB ([RNF11](../01-requisitos/requisitos.md#rnf11)). O acesso de operação do fornecedor do ClickHouse vai para revisão do jurídico junto da [PA08](#pa08). |
+| <a id="pa29"></a>PA29 | Onde o Validador PCM roda em produção: Kubernetes, contêineres gerenciados ou VMs? Junto: qual o provedor de nuvem da conta BYOC do ClickHouse e se o Kafka e o MongoDB ficam na mesma conta. **Pendente de:** time de infra. |
+| <a id="pa30"></a>PA30 | Que serviços de apoio já existem para usar: cofre de segredos, Prometheus/Grafana, logs e tracing, ferramenta de incidentes? **Pendente de:** time de infra. |
 | <a id="pa15"></a>PA15 | ~~Nome do módulo interno?~~ **Respondida:** "Validador PCM" no texto; "PCM oficial" para a plataforma do Open Finance; `pcm` no código. |
 
 ## Fontes e regras oficiais
@@ -66,8 +68,8 @@ Não há POC de PCM. Estas perguntas definem o escopo e foram levantadas **antes
 
 | Responsável | Itens |
 |---|---|
-| Jurídico/DPO | [PA08](#pa08) retenção |
-| Time de infra | [PA18](#pa18) Kafka, ClickHouse e MongoDB já operados |
+| Jurídico/DPO | [PA08](#pa08) retenção; acesso de operação do fornecedor do ClickHouse BYOC ([PA18](#pa18)) |
+| Time de infra | [PA29](#pa29) onde roda em produção, provedor da conta BYOC, Kafka e MongoDB na mesma conta; [PA30](#pa30) serviços de apoio existentes |
 | Fornecedor de Open Finance | [PA25](#pa25) acesso ao lote e à resposta; se reporta o lado SERVER |
 | Open Finance Brasil | [PA20](#pa20), [PA21](#pa21), [PA22](#pa22), [PA23](#pa23) leituras conservadoras |
 | Engenharia de Open Finance | [PA28](#pa28) volume |

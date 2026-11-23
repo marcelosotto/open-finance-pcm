@@ -2,7 +2,7 @@
 
 Relacionados: [modelo de domínio](../03-design/classes/modelo-de-dominio.md) · [ADR-001](../05-adr/ADR-001-stack-dotnet-clickhouse-mongodb.md) · [ADR-003](../05-adr/ADR-003-pareamento-por-janela-e-marca-dagua.md) · [ADR-004](../05-adr/ADR-004-pseudonimizacao-do-documento.md)
 
-ClickHouse para volume e MongoDB para estado ([PA13](../07-gerenciamento/perguntas.md#pa13)). As tabelas, coleções e chaves abaixo são proposta. A retenção segue [PA08](../07-gerenciamento/perguntas.md#pa08), pendente do jurídico: log de ingestão (Kafka) 30 dias, eventos e resultados por item 90 dias, divergências, ocorrências e indicadores 13 meses.
+ClickHouse para volume e MongoDB para estado ([PA13](../07-gerenciamento/perguntas.md#pa13)). Em produção, o ClickHouse é gerenciado no modelo BYOC, com um banco por módulo; as tabelas do Validador PCM ficam no banco dele, com partição mensal e TTL pela retenção ([PA18](../07-gerenciamento/perguntas.md#pa18)). As tabelas, coleções e chaves abaixo são proposta. A retenção segue [PA08](../07-gerenciamento/perguntas.md#pa08), pendente do jurídico: log de ingestão (Kafka) 30 dias, eventos e resultados por item 90 dias, divergências, ocorrências e indicadores 13 meses.
 
 ## Diagrama entidade-relacionamento
 
@@ -160,7 +160,7 @@ erDiagram
 ## ClickHouse
 | Tabela | Conteúdo | Motor e chave | Retenção |
 |---|---|---|---|
-| `eventos_medicao` | Medições CLIENT e SERVER (`chamada.capturada`), com os nomes oficiais em `snake_case` e os próprios em inglês | `ReplacingMergeTree(received_at)`, `ORDER BY (role, server_org_id, toStartOfHour(timestamp), fapi_interaction_id, event_id)`, partição por dia | 90 dias ([PA08](../07-gerenciamento/perguntas.md#pa08), pendente do jurídico) |
+| `eventos_medicao` | Medições CLIENT e SERVER (`chamada.capturada`), com os nomes oficiais em `snake_case` e os próprios em inglês | `ReplacingMergeTree(received_at)`, `ORDER BY (role, server_org_id, toStartOfHour(timestamp), fapi_interaction_id, event_id)`, partição mensal, TTL pela retenção | 90 dias ([PA08](../07-gerenciamento/perguntas.md#pa08), pendente do jurídico) |
 | `itens_reporte` | Itens de cada lote, como vão sair | `ReplacingMergeTree`, `ORDER BY (role, toStartOfHour(timestamp), fapi_interaction_id, batch_id, posicao)` | Igual |
 | `lotes_reporte` e `respostas_oficiais` | Cabeçalho do lote e resposta por item | `MergeTree`, por `batch_id` | 13 meses |
 | `resultados_item` | Validação de cada item | `MergeTree`, por dia e validação | 90 dias |

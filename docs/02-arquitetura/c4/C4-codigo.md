@@ -233,7 +233,7 @@ classDiagram
 
 | Porta (domínio) | Adaptador | Contêiner |
 |---|---|---|
-| `IFonteDeEventos` | Consumidor do log (Kafka ou RabbitMQ Streams) | Consumidor |
+| `IFonteDeEventos` | Consumidor do log (Kafka; Redpanda no ambiente local) | Consumidor |
 | `IRepositorioDeEventos` | ClickHouse, insert em lote síncrono | Consumidor |
 | `IConsultaDePares` | ClickHouse, consulta por janela | Worker |
 | `IRepositorioDeOcorrencias` | MongoDB, com histórico na mesma transação | Worker, API |
