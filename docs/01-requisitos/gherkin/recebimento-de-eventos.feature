@@ -58,6 +58,21 @@ Funcionalidade: Receber eventos dos produtores
     E a recusa deve apontar só a posição 2
     E a mensagem deve dizer que consentId vai dentro de additionalInfo
 
+  # RN09
+  Cenário: Evento de outro ambiente é recusado
+    Dado um lote com 3 eventos em que o primeiro traz environment de outro ambiente
+    Quando a biblioteca envia o lote
+    Então a resposta deve ser 400
+    E a recusa deve apontar só a posição 1
+
+  # RN09
+  Cenário: Teste de carga é gravado, mas não entra na conciliação
+    Dado um lote com 100 eventos "chamada.capturada" com source "carga"
+    Quando a biblioteca envia o lote
+    Então a resposta deve ser 202
+    E os 100 eventos devem ser gravados com source "carga"
+    E nenhum deles deve entrar em conciliação, indicadores ou ocorrências
+
   # Contrato de entrada
   Cenário: Reenvio do mesmo lote não duplica
     Dado que um lote de 100 eventos já foi aceito

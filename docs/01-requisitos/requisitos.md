@@ -18,6 +18,7 @@ Documentos relacionados: [Regras de negócio](regras-de-negocio.md) · [Casos de
 | <a id="rf11"></a>RF11 | O Validador PCM envia alertas pelos canais configurados | [UC09](casos-de-uso/README.md#uc09) |
 | <a id="rf12"></a>RF12 | Administrador mantém lista de endpoints, matriz de `additionalInfo`, metas e tolerâncias, com versão | [UC10](casos-de-uso/README.md#uc10) |
 | <a id="rf13"></a>RF13 | Administrador reprocessa um período com uma versão nova de regra | [UC11](casos-de-uso/README.md#uc11) |
+| <a id="rf15"></a>RF15 | O Validador PCM expõe ao BFF do back-office uma API de consulta, painéis, configuração e operação, em OpenAPI 3.1 ([API](../02-arquitetura/api.md)) | [UC07](casos-de-uso/README.md#uc07), [UC08](casos-de-uso/README.md#uc08), [UC10](casos-de-uso/README.md#uc10) a [UC12](casos-de-uso/README.md#uc12) |
 | <a id="rf14"></a>RF14 | Analista investiga uma chamada pelo `fapiInteractionId`, vendo medição, reporte, previsão e ocorrências | [UC12](casos-de-uso/README.md#uc12) |
 
 ## Não funcionais
@@ -34,4 +35,6 @@ Documentos relacionados: [Regras de negócio](regras-de-negocio.md) · [Casos de
 | <a id="rnf09"></a>RNF09 | **Testes:** 100% no domínio e 80% no total, com os cenários Gherkin no CI. |
 | <a id="rnf10"></a>RNF10 | **Observabilidade:** logs, métricas e traces em OpenTelemetry, com atraso do consumidor, eventos recusados e idade da janela aberta mais antiga. |
 | <a id="rnf11"></a>RNF11 | **Execução local:** o Validador PCM inteiro roda 100% local com docker compose (ingestor, Redpanda, ClickHouse, MongoDB), com eventos e arquivos de exemplo de lote e de resposta; os testes de integração usam Testcontainers ([PR10](../00-visao-geral/premissas.md#pr10)). |
+| <a id="rnf13"></a>RNF13 | **Consulta da API:** busca por pseudônimo, `consentId` ou `fapiInteractionId`, numa janela de até 90 dias, em até 1 s no p95, medida com k6 ([ADR-008](../05-adr/ADR-008-api-atras-do-bff.md)). |
+| <a id="rnf14"></a>RNF14 | **Acesso à API:** só o BFF, por mTLS interno ou token de serviço ([PA31](../07-gerenciamento/perguntas.md#pa31)); pseudônimo só no corpo de `POST`, nunca em URL nem em log; histórico de toda escrita com usuário, aprovador, proposta e motivo. |
 | <a id="rnf12"></a>RNF12 | **Atualização de regra sem deploy:** lista de endpoints, matriz, metas e tolerâncias mudam por cadastro versionado ([RN80](regras-de-negocio.md#rn80)). |

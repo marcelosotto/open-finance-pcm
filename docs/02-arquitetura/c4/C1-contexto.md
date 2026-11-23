@@ -19,7 +19,7 @@ flowchart TB
   pcmo["<b>PCM oficial</b><br/><small>Plataforma de Coleta de Métricas<br/>do Open Finance Brasil</small>"]
   mqd["<b>Validador MQD</b><br/><small>Recebe metadados e corpo<br/>pelo próprio ingestor</small>"]
   dir["<b>Diretório</b><br/><small>Organizações e software statements</small>"]
-  bo["<b>Back-office da plataforma</b><br/><small>Menu PCM</small>"]
+  bo["<b>Back-office da plataforma</b><br/><small>Portal interno e BFF único<br/>perfis atendimento, configuração, engenharia</small>"]
   canal["<b>Canais de alerta</b><br/><small>Chat do time, incidentes,<br/>conformidade</small>"]
   obs["<b>Observabilidade</b><br/><small>OTLP</small>"]
 
@@ -29,7 +29,8 @@ flowchart TB
   forn -->|"Lote e resposta oficial<br/>(API, export ou webhook, a definir)"| pcm
   forn -->|"Reportes (caminho oficial)"| pcmo
   dir -.->|"Cadastro de participantes"| pcm
-  ana & eng & sre & adm --> bo --> pcm
+  ana & eng & sre & adm --> bo
+  bo -->|"API do Validador PCM<br/>(OpenAPI 3.1, só o BFF)"| pcm
   pcm --> canal
   pcm --> obs
 ```

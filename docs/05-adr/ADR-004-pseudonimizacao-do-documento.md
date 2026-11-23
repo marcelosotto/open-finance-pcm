@@ -12,7 +12,9 @@ O Validador PCM roda em produção sobre tráfego real ([PA06](../07-gerenciamen
 - O Validador PCM recusa o evento que traz um documento em claro ([RN33](../01-requisitos/regras-de-negocio.md#rn33)).
 - **Corpos de requisição e resposta não entram no Validador PCM.** A biblioteca envia ao Validador PCM só metadados; o corpo vai só ao Validador MQD.
 - `consentId` e `fapiInteractionId` são guardados como chegam: são identificadores técnicos necessários ao pareamento e não identificam a pessoa sem outra base.
-- Tela e exportação nunca mostram o hash inteiro; mostram um prefixo.
+- Tela e exportação nunca mostram o hash inteiro; mostram um prefixo. A API devolve só o prefixo de 8 caracteres.
+- A busca por pseudônimo chega pela API, com o hash pronto no corpo de um `POST`, nunca na URL ([ADR-008](ADR-008-api-atras-do-bff.md)). Quem calcula o hash da busca é o BFF, com o componente de pseudônimo do Coletor; o pedido para o BFF também ler a chave é decisão do Coletor. O Validador PCM continua sem ler a chave.
+- O apelido da conta (`accountHash`) segue a mesma regra e a mesma chave, quando o Coletor passar a mandá-lo.
 
 ## Alternativas consideradas
 - **Guardar o documento cifrado:** reversível, aumenta o risco sem ganho para o Validador PCM.

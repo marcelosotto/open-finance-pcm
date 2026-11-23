@@ -30,11 +30,16 @@ erDiagram
     uuid received_fapi_interaction_id
     string role "CLIENT ou SERVER"
     string producer "instancia e versao da biblioteca"
+    string source "trafego, coleta ou carga"
     datetime64 timestamp
     float64 process_timespan
     float64 time_to_first_byte
     string http_method
     string endpoint
+    bool unknown_endpoint
+    string family
+    string api_version
+    string frequency_class
     string endpoint_uri_prefix
     uint16 status_code "vazio sem resposta"
     string outcome
@@ -44,9 +49,10 @@ erDiagram
     uuid client_ss_id
     uuid server_org_id
     string additional_info_json "objeto como chegou"
-    string consent_id "derivado de additionalInfo"
-    string error_codes "derivado de additionalInfo"
+    string consent_id "materializada de additionalInfo"
+    string error_codes "materializada de additionalInfo"
     string document_hash
+    string account_hash "vazio ate o Coletor 0.5.0"
     string hmac_key_version
     datetime64 received_at
   }
@@ -168,7 +174,11 @@ erDiagram
 | `janelas` | Situação e versão de cada hora | `ReplacingMergeTree(versao)` | 13 meses |
 | `indicadores_dia` | Agregados diários por organização, endpoint e método | `AggregatingMergeTree` alimentado por MV | 13 meses |
 
-`additional_info_json` guarda o objeto `additionalInfo` como chegou, igual ao contrato de entrada e ao reporte oficial. `consent_id` e `error_codes` são colunas derivadas dele na leitura, para pareamento, agrupamento e [VAL-22](../01-requisitos/catalogo-de-validacoes.md#val22). Promover uma propriedade a coluna é decisão interna do Validador PCM e não muda o [contrato de entrada](../01-requisitos/contrato-de-entrada.md#additional-info).
+`additional_info_json` guarda o objeto `additionalInfo` como chegou, igual ao contrato de entrada e ao reporte oficial. `consent_id` e `error_codes` são **colunas materializadas** dele, calculadas na gravação (`consent_id String MATERIALIZED JSONExtractString(additional_info_json, 'consentId')`, e o mesmo para `errorCodes`), para pareamento, agrupamento, [VAL-22](../01-requisitos/catalogo-de-validacoes.md#val22) e a busca da [API](../02-arquitetura/api.md). Promover uma propriedade a coluna é decisão interna do Validador PCM e não muda o [contrato de entrada](../01-requisitos/contrato-de-entrada.md#additional-info).
+
+`source`, `family`, `api_version`, `frequency_class`, `unknown_endpoint` e `account_hash` vêm do evento ([contrato de entrada](../01-requisitos/contrato-de-entrada.md#chamada-capturada)). `account_hash` fica vazio até o Coletor mandar o campo. Eventos com `source` = `carga` ficam gravados, mas as consultas de conciliação, indicadores e ocorrências os excluem ([RN09](../01-requisitos/regras-de-negocio.md#rn09)).
+
+**Índices para a busca da API** ([ADR-008](../05-adr/ADR-008-api-atras-do-bff.md)): bloom filter em `document_hash`, `account_hash` e `consent_id` em `eventos_medicao`, ao lado do de `fapi_interaction_id`. A meta é 1 s no p95 numa janela de 90 dias ([RNF13](../01-requisitos/requisitos.md#rnf13)); se o teste de carga não chegar lá, o passo seguinte é uma projeção ordenada pelo pseudônimo ([R17](../07-gerenciamento/riscos.md)).
 
 Índice bloom filter em `fapi_interaction_id` nas tabelas de evento, como na POC, para a investigação ([UC12](../01-requisitos/casos-de-uso/README.md#uc12)).
 
@@ -177,12 +187,13 @@ erDiagram
 |---|---|---|
 | `versoes_regras` | Lista de endpoints aceitos, matriz de `additionalInfo`, tolerâncias, margem da marca d'água | Uma versão por documento; a vigente é a de maior `vigenteDesde` no passado |
 | `validacoes` | Código, versão, efeito oficial, ativa | Índice único em código + versão |
-| `metas` | Meta interna e oficial por indicador | Recusa interna mais frouxa ([PR01](../00-visao-geral/premissas.md#pr01)) |
+| `metas` | Meta interna, margem amarela e meta oficial por indicador | Recusa interna mais frouxa ([PR01](../00-visao-geral/premissas.md#pr01)); `ETag` pela versão do documento |
+| `configuracao` | Antecedências dos alertas de prazo (`antesDoCorteD1`, `antesDoSetimoDia`) | `ETag` pela versão do documento ([RN23](../01-requisitos/regras-de-negocio.md#rn23)) |
 | `participantes` | `organisationId`, nome, software statements | Alimentado pelo Diretório |
-| `ocorrencias` | Estado, severidade, contagem, evidências | Índice único em validação + organização + endpoint + método + dia; mudança de estado atômica |
-| `historico` | Toda mudança de ocorrência e de cadastro | Na mesma transação da mudança |
+| `ocorrencias` | Estado, severidade, contagem, evidências | Índice único em validação + organização + endpoint + método + dia; mudança de estado atômica, com `ETag` pela versão |
+| `historico` | Toda mudança de ocorrência e de cadastro: `quando`, `cadastro`, `chave`, `usuario`, `perfil`, `aprovador`, `propostaId`, `correlationId`, `motivo`, `antes` e `depois` | Na mesma transação da mudança; os valores vêm dos cabeçalhos do BFF ([ADR-008](../05-adr/ADR-008-api-atras-do-bff.md)) |
 | `reprocessamentos` | Período, versão, motivo, progresso | |
-| `canais_alerta` | Destino e severidade mínima | Sem segredo em claro; referência ao cofre |
+| `canais_alerta` | Destinos dos níveis amarelo e vermelho ([RN73](../01-requisitos/regras-de-negocio.md#rn73)) | Sem segredo em claro; só referência ao cofre; `ETag` pela versão |
 
 ## O que não é gravado
 - Corpo de requisição ou resposta, query string e credenciais ([RN33](../01-requisitos/regras-de-negocio.md#rn33)).

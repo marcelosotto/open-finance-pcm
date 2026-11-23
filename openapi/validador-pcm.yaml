@@ -1,0 +1,927 @@
+openapi: 3.1.0
+info:
+  title: Validador PCM — API de consulta e configuração
+  version: 0.1.0
+  summary: API do Validador PCM para o BFF do back-office da plataforma.
+  description: |
+    Só o BFF chama esta API, por mTLS interno ou token de serviço (PA31).
+    Regras gerais, rotas e decisões: docs/02-arquitetura/api.md e ADR-008.
+    - Cabeçalhos em todo pedido: X-Correlation-Id, X-Usuario, X-Perfil (informativo).
+    - Nas escritas: X-Motivo (obrigatório), X-Aprovador e X-Proposta-Id, gravados no histórico.
+    - Configuração e ocorrências saem com ETag; escritas exigem If-Match (412 se mudou, 428 sem o cabeçalho).
+    - Erros em application/problem+json (RFC 9457). Tempo em UTC, ISO 8601 com milissegundos.
+    - Pseudônimos só no corpo de POST de consulta; nenhuma resposta traz hash inteiro.
+servers:
+  - url: http://localhost:8080
+    description: Ambiente local (docker compose)
+security:
+  - tokenDeServico: []
+  - mtls: []
+tags:
+  - name: chamadas
+  - name: paineis
+  - name: ocorrencias
+  - name: configuracao
+  - name: operacao
+  - name: saude
+
+paths:
+  /saude/vivo:
+    get:
+      tags: [saude]
+      summary: O processo responde
+      security: []
+      responses:
+        '200': { description: Vivo }
+  /saude/pronto:
+    get:
+      tags: [saude]
+      summary: ClickHouse e MongoDB acessíveis
+      security: []
+      responses:
+        '200': { description: Pronto }
+        '503': { $ref: '#/components/responses/Problema' }
+
+  /api/v1/chamadas/consultas:
+    post:
+      tags: [chamadas]
+      summary: Eventos medidos por um critério (P-02)
+      description: Um critério por consulta. Janela de até 90 dias, dentro da retenção. O corpo não vai para log.
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConsultaDeChamadas' }
+      responses:
+        '200':
+          description: Página de eventos
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Pagina'
+                  - properties:
+                      itens:
+                        type: array
+                        items: { $ref: '#/components/schemas/Medicao' }
+        '422': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/chamadas/{fapiInteractionId}:
+    get:
+      tags: [chamadas]
+      summary: Investigação de uma chamada (P-03)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - name: fapiInteractionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Tudo o que o Validador PCM sabe da chamada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Investigacao' }
+        '404': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/indicadores:
+    get:
+      tags: [paineis]
+      summary: Indicadores com meta e cor (P-04)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - { name: dia, in: query, required: true, schema: { type: string, format: date } }
+        - { name: role, in: query, schema: { $ref: '#/components/schemas/Role' } }
+        - { name: organizacao, in: query, schema: { type: string, format: uuid } }
+        - { name: endpoint, in: query, schema: { type: string } }
+        - { name: httpMethod, in: query, schema: { type: string } }
+        - { name: indicador, in: query, schema: { type: string } }
+        - $ref: '#/components/parameters/Limite'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Página de indicadores
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Pagina'
+                  - properties:
+                      itens:
+                        type: array
+                        items: { $ref: '#/components/schemas/Indicador' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/prazos/hoje:
+    get:
+      tags: [paineis]
+      summary: Prazo de envio do dia (P-05)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - { name: role, in: query, schema: { $ref: '#/components/schemas/Role' } }
+      responses:
+        '200':
+          description: Situação do prazo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrazoDeHoje' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/ocorrencias:
+    get:
+      tags: [ocorrencias]
+      summary: Lista de ocorrências (P-06)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - { name: severidade, in: query, schema: { $ref: '#/components/schemas/Severidade' } }
+        - { name: nivel, in: query, schema: { $ref: '#/components/schemas/Nivel' } }
+        - { name: estado, in: query, schema: { $ref: '#/components/schemas/EstadoOcorrencia' } }
+        - { name: validacao, in: query, schema: { type: string, examples: ['VAL-22'] } }
+        - { name: role, in: query, schema: { $ref: '#/components/schemas/Role' } }
+        - { name: organizacao, in: query, schema: { type: string, format: uuid } }
+        - { name: endpoint, in: query, schema: { type: string } }
+        - { name: dia, in: query, schema: { type: string, format: date } }
+        - $ref: '#/components/parameters/Limite'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Página de ocorrências
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Pagina'
+                  - properties:
+                      itens:
+                        type: array
+                        items: { $ref: '#/components/schemas/Ocorrencia' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/ocorrencias/{ocorrenciaId}:
+    get:
+      tags: [ocorrencias]
+      summary: Ocorrência com evidência e histórico (P-06)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - $ref: '#/components/parameters/OcorrenciaId'
+      responses:
+        '200':
+          description: A ocorrência
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Ocorrencia'
+                  - properties:
+                      historico:
+                        type: array
+                        items: { $ref: '#/components/schemas/RegistroDeHistorico' }
+        '404': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/ocorrencias/{ocorrenciaId}/transicoes:
+    post:
+      tags: [ocorrencias]
+      summary: Muda o estado da ocorrência (P-06)
+      description: O motivo vem em X-Motivo. Transição fora da máquina de estados (RN72) responde 409.
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - $ref: '#/components/parameters/Motivo'
+        - $ref: '#/components/parameters/Aprovador'
+        - $ref: '#/components/parameters/PropostaId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/OcorrenciaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [para]
+              properties:
+                para: { $ref: '#/components/schemas/EstadoOcorrencia' }
+      responses:
+        '200':
+          description: Estado novo
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ocorrencia' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '412': { $ref: '#/components/responses/Problema' }
+        '428': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/contrapartes:
+    get:
+      tags: [paineis]
+      summary: Situação por contraparte (P-07)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - $ref: '#/components/parameters/De'
+        - $ref: '#/components/parameters/Ate'
+        - $ref: '#/components/parameters/Limite'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Página de contrapartes
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Pagina'
+                  - properties:
+                      itens:
+                        type: array
+                        items: { $ref: '#/components/schemas/Contraparte' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/participantes:
+    get:
+      tags: [paineis]
+      summary: Cadastro de participantes (P-08)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - $ref: '#/components/parameters/Limite'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Página de participantes
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Pagina'
+                  - properties:
+                      itens:
+                        type: array
+                        items: { $ref: '#/components/schemas/Participante' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/participantes/{organisationId}:
+    get:
+      tags: [paineis]
+      summary: Um participante (P-08)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - { name: organisationId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: O participante
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Participante' }
+        '404': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/metas:
+    get:
+      tags: [configuracao]
+      summary: Metas por indicador (P-09)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+      responses:
+        '200':
+          description: Metas vigentes
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Metas' }
+    put:
+      tags: [configuracao]
+      summary: Altera meta interna e margem amarela (P-09)
+      description: Meta interna mais frouxa que a oficial responde 422 (RN61). A meta oficial é só leitura.
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - $ref: '#/components/parameters/Motivo'
+        - $ref: '#/components/parameters/Aprovador'
+        - $ref: '#/components/parameters/PropostaId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Metas' }
+      responses:
+        '200': { $ref: '#/components/responses/ConfiguracaoGravada' }
+        '412': { $ref: '#/components/responses/Problema' }
+        '422': { $ref: '#/components/responses/Problema' }
+        '428': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/configuracao/antecedencias-de-alerta:
+    get:
+      tags: [configuracao]
+      summary: Antecedência dos alertas de prazo (P-09)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+      responses:
+        '200':
+          description: Antecedências vigentes
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Antecedencias' }
+    put:
+      tags: [configuracao]
+      summary: Altera as antecedências (P-09)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - $ref: '#/components/parameters/Motivo'
+        - $ref: '#/components/parameters/Aprovador'
+        - $ref: '#/components/parameters/PropostaId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Antecedencias' }
+      responses:
+        '200': { $ref: '#/components/responses/ConfiguracaoGravada' }
+        '412': { $ref: '#/components/responses/Problema' }
+        '422': { $ref: '#/components/responses/Problema' }
+        '428': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/canais-alerta:
+    get:
+      tags: [configuracao]
+      summary: Destinos dos alertas por nível (P-09)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+      responses:
+        '200':
+          description: Canais vigentes
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CanaisAlerta' }
+    put:
+      tags: [configuracao]
+      summary: Altera os destinos (P-09)
+      description: Só os níveis amarelo e vermelho; o informativo fica só no painel (RN73). Destinos são referências ao cofre, nunca segredos.
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - $ref: '#/components/parameters/Motivo'
+        - $ref: '#/components/parameters/Aprovador'
+        - $ref: '#/components/parameters/PropostaId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CanaisAlerta' }
+      responses:
+        '200': { $ref: '#/components/responses/ConfiguracaoGravada' }
+        '412': { $ref: '#/components/responses/Problema' }
+        '422': { $ref: '#/components/responses/Problema' }
+        '428': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/versoes-regras:
+    get:
+      tags: [configuracao]
+      summary: Versões das regras (P-09)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - $ref: '#/components/parameters/Limite'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Página de versões; o ETag é o da versão vigente
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Pagina'
+                  - properties:
+                      itens:
+                        type: array
+                        items: { $ref: '#/components/schemas/VersaoRegras' }
+    post:
+      tags: [configuracao]
+      summary: Cria uma versão nova (P-09)
+      description: Nunca edita uma versão existente. O If-Match é o ETag da versão vigente.
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - $ref: '#/components/parameters/Motivo'
+        - $ref: '#/components/parameters/Aprovador'
+        - $ref: '#/components/parameters/PropostaId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersaoRegras' }
+      responses:
+        '201':
+          description: Versão criada
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersaoRegras' }
+        '412': { $ref: '#/components/responses/Problema' }
+        '422': { $ref: '#/components/responses/Problema' }
+        '428': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/versoes-regras/{versao}:
+    get:
+      tags: [configuracao]
+      summary: Uma versão das regras
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - { name: versao, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: A versão
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersaoRegras' }
+        '404': { $ref: '#/components/responses/Problema' }
+
+  /api/v1/historico:
+    get:
+      tags: [configuracao]
+      summary: Histórico de mudanças (P-09)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - name: cadastro
+          in: query
+          schema:
+            type: string
+            enum: [metas, antecedencias-de-alerta, canais-alerta, versoes-regras, ocorrencias, reprocessamentos]
+        - $ref: '#/components/parameters/Limite'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Página do histórico
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Pagina'
+                  - properties:
+                      itens:
+                        type: array
+                        items: { $ref: '#/components/schemas/RegistroDeHistorico' }
+
+  /api/v1/reprocessamentos:
+    get:
+      tags: [operacao]
+      summary: Reprocessamentos pedidos (P-10)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - $ref: '#/components/parameters/Limite'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Página de reprocessamentos
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Pagina'
+                  - properties:
+                      itens:
+                        type: array
+                        items: { $ref: '#/components/schemas/Reprocessamento' }
+    post:
+      tags: [operacao]
+      summary: Pede um reprocessamento (P-10)
+      description: O motivo vem em X-Motivo (RN82). Roda no worker; a resposta só confirma o pedido.
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - $ref: '#/components/parameters/Motivo'
+        - $ref: '#/components/parameters/Aprovador'
+        - $ref: '#/components/parameters/PropostaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [de, ate, versaoRegras]
+              properties:
+                de: { type: string, format: date-time }
+                ate: { type: string, format: date-time }
+                versaoRegras: { type: integer, minimum: 1 }
+      responses:
+        '202':
+          description: Pedido aceito
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reprocessamento' }
+        '422': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/reprocessamentos/{id}:
+    get:
+      tags: [operacao]
+      summary: Progresso e resumo de um reprocessamento (P-10)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: O reprocessamento
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reprocessamento' }
+        '404': { $ref: '#/components/responses/Problema' }
+
+components:
+  securitySchemes:
+    tokenDeServico:
+      type: http
+      scheme: bearer
+      description: Token de serviço do BFF. No ambiente local, um token de teste fixo.
+    mtls:
+      type: mutualTLS
+      description: Certificado interno do BFF.
+
+  headers:
+    ETag:
+      description: Versão do recurso, para o If-Match da próxima escrita.
+      schema: { type: string }
+
+  parameters:
+    CorrelationId: { name: X-Correlation-Id, in: header, required: true, schema: { type: string, format: uuid } }
+    Usuario: { name: X-Usuario, in: header, required: true, schema: { type: string } }
+    Perfil:
+      name: X-Perfil
+      in: header
+      required: true
+      description: Informativo; o Validador PCM grava e não autoriza por ele.
+      schema: { type: string, enum: [atendimento, configuracao, engenharia] }
+    Motivo: { name: X-Motivo, in: header, required: true, schema: { type: string, minLength: 1, maxLength: 500 } }
+    Aprovador: { name: X-Aprovador, in: header, required: false, schema: { type: string } }
+    PropostaId: { name: X-Proposta-Id, in: header, required: false, schema: { type: string } }
+    IfMatch: { name: If-Match, in: header, required: true, schema: { type: string } }
+    OcorrenciaId: { name: ocorrenciaId, in: path, required: true, schema: { type: string, format: uuid } }
+    De: { name: de, in: query, required: true, schema: { type: string, format: date-time } }
+    Ate: { name: ate, in: query, required: true, schema: { type: string, format: date-time } }
+    Limite: { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+    Cursor: { name: cursor, in: query, schema: { type: string } }
+
+  responses:
+    Problema:
+      description: Erro (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    ConfiguracaoGravada:
+      description: Configuração gravada; o corpo é o valor novo
+      headers:
+        ETag: { $ref: '#/components/headers/ETag' }
+
+  schemas:
+    Role: { type: string, enum: [CLIENT, SERVER] }
+    Severidade: { type: string, enum: [baixa, media, alta, critica] }
+    Nivel: { type: string, enum: [informativo, amarelo, vermelho] }
+    EstadoOcorrencia:
+      type: string
+      enum: [ABERTA, EM_TRATAMENTO, RESOLVIDA, ACEITA, FALSO_POSITIVO, RESOLVIDA_POR_DADO_ATRASADO, SUPERADA_POR_NOVA_VERSAO]
+    Pareamento: { type: string, enum: [PAIRED, PAIRED_INCONSISTENT, UNPAIRED, SINGLE] }
+
+    Problema:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        correlationId: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              campo: { type: string }
+              mensagem: { type: string }
+
+    Pagina:
+      type: object
+      required: [itens]
+      properties:
+        itens: { type: array, items: {} }
+        proximoCursor: { type: string }
+
+    PseudonimoComVersao:
+      type: object
+      required: [hash, hmacKeyVersion]
+      properties:
+        hash: { type: string, pattern: '^[0-9a-f]{64}$' }
+        hmacKeyVersion: { type: string }
+
+    ConsultaDeChamadas:
+      type: object
+      description: Exatamente um critério entre documentHashes, accountHashes, consentId e fapiInteractionId. A janela de até e de não passa de 90 dias.
+      required: [de, ate]
+      properties:
+        documentHashes: { type: array, minItems: 1, items: { $ref: '#/components/schemas/PseudonimoComVersao' } }
+        accountHashes: { type: array, minItems: 1, items: { $ref: '#/components/schemas/PseudonimoComVersao' } }
+        consentId: { type: string }
+        fapiInteractionId: { type: string, format: uuid }
+        de: { type: string, format: date-time }
+        ate: { type: string, format: date-time }
+        role: { $ref: '#/components/schemas/Role' }
+        limite: { type: integer, minimum: 1, maximum: 500, default: 100 }
+        cursor: { type: string }
+      oneOf:
+        - required: [documentHashes]
+        - required: [accountHashes]
+        - required: [consentId]
+        - required: [fapiInteractionId]
+
+    Medicao:
+      type: object
+      description: Um evento chamada.capturada como gravado. Nomes do contrato de entrada.
+      properties:
+        eventId: { type: string, format: uuid }
+        fapiInteractionId: { type: string, format: uuid }
+        receivedFapiInteractionId: { type: [string, 'null'], format: uuid }
+        role: { $ref: '#/components/schemas/Role' }
+        source: { type: string, enum: [trafego, coleta, carga] }
+        timestamp: { type: string, format: date-time }
+        processTimespan: { type: integer }
+        timeToFirstByte: { type: [integer, 'null'] }
+        httpMethod: { type: string }
+        endpoint: { type: [string, 'null'] }
+        family: { type: [string, 'null'] }
+        apiVersion: { type: [string, 'null'] }
+        frequencyClass: { type: [string, 'null'] }
+        statusCode: { type: [integer, 'null'], minimum: 200, maximum: 599 }
+        outcome: { type: string, enum: [response, timeout, connection-failure, cancelled-before-send] }
+        statusOrigin: { type: string, enum: [counterparty, intermediary] }
+        attempt: { type: integer, minimum: 1 }
+        clientOrgId: { type: string, format: uuid }
+        serverOrgId: { type: string, format: uuid }
+        additionalInfo:
+          type: object
+          description: Como chegou, com consentId, errorCodes e demais propriedades oficiais.
+          additionalProperties: true
+
+    ItemDoLote:
+      type: object
+      properties:
+        batchId: { type: string, format: uuid }
+        posicao: { type: integer }
+        scheduledSendAt: { type: [string, 'null'], format: date-time }
+        sentAt: { type: [string, 'null'], format: date-time }
+        item:
+          type: object
+          description: O item exatamente como o fornecedor de Open Finance enviou, no formato oficial.
+          additionalProperties: true
+
+    RespostaOficialDoItem:
+      type: object
+      properties:
+        status: { type: string, enum: [ACCEPTED, DISCARDED] }
+        reportId: { type: [string, 'null'] }
+        message: { type: [string, 'null'] }
+        recebidaEm: { type: string, format: date-time }
+
+    ResultadoDeValidacao:
+      type: object
+      properties:
+        validacao: { type: string, examples: ['VAL-22'] }
+        versaoRegra: { type: integer }
+        resultado: { type: string, enum: [ok, falha] }
+        efeitoOficial: { type: string, enum: [descarte, notificacao, nenhum] }
+        detalhe: { type: string }
+
+    Investigacao:
+      type: object
+      properties:
+        fapiInteractionId: { type: string, format: uuid }
+        medicoes: { type: array, items: { $ref: '#/components/schemas/Medicao' } }
+        itensDoLote: { type: array, items: { $ref: '#/components/schemas/ItemDoLote' } }
+        respostaOficial: { $ref: '#/components/schemas/RespostaOficialDoItem' }
+        validacoes: { type: array, items: { $ref: '#/components/schemas/ResultadoDeValidacao' } }
+        pareamentoPrevisto:
+          type: object
+          properties:
+            status: { $ref: '#/components/schemas/Pareamento' }
+            camposDivergentes: { type: array, items: { type: string } }
+            estimativa: { const: true }
+        reporteEstimadoDaContraparte:
+          type: object
+          description: Estimado a partir da medição da instituição (RN42); nunca é o reporte real.
+          properties:
+            estimativa: { const: true }
+            item: { type: object, additionalProperties: true }
+        ocorrencias: { type: array, items: { $ref: '#/components/schemas/Ocorrencia' } }
+
+    Indicador:
+      type: object
+      properties:
+        dia: { type: string, format: date }
+        role: { $ref: '#/components/schemas/Role' }
+        organizacao: { type: string, format: uuid }
+        endpoint: { type: string }
+        httpMethod: { type: string }
+        indicador: { type: string }
+        valor: { type: number }
+        metaInterna: { type: number }
+        metaOficial: { type: number }
+        cor: { type: string, enum: [verde, amarelo, vermelho] }
+        situacao: { type: string, enum: [provisorio, fechado] }
+        marcaDagua: { type: string, format: date-time }
+        estimativa: { type: boolean }
+
+    PrazoDeHoje:
+      type: object
+      properties:
+        corteD1: { type: string, format: date-time }
+        segundosAteOCorte: { type: integer }
+        semEnvio:
+          type: array
+          items:
+            type: object
+            properties:
+              endpoint: { type: string }
+              httpMethod: { type: string }
+              eventos: { type: integer }
+        projecaoSlaD1: { type: number, description: 'Percentual projetado (estimativa)' }
+        diasDeToleranciaUsadosNoMes: { type: integer }
+
+    Ocorrencia:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        validacao: { type: string }
+        versao: { type: integer }
+        severidade: { $ref: '#/components/schemas/Severidade' }
+        nivel: { $ref: '#/components/schemas/Nivel' }
+        estado: { $ref: '#/components/schemas/EstadoOcorrencia' }
+        role: { $ref: '#/components/schemas/Role' }
+        organizacao: { type: string, format: uuid }
+        endpoint: { type: string }
+        httpMethod: { type: string }
+        dia: { type: string, format: date }
+        contagem: { type: integer }
+        evidencias:
+          type: array
+          maxItems: 5
+          items: { type: string, format: uuid }
+
+    Contraparte:
+      type: object
+      properties:
+        organisationId: { type: string, format: uuid }
+        nome: { type: string }
+        volume: { type: integer }
+        pareamentoEstimado: { type: number }
+        divergenciasAbertas: { type: integer }
+        estimativa: { const: true }
+
+    Participante:
+      type: object
+      properties:
+        organisationId: { type: string, format: uuid }
+        nome: { type: string }
+        papeis: { type: array, items: { type: string } }
+
+    Metas:
+      type: object
+      properties:
+        itens:
+          type: array
+          items:
+            type: object
+            required: [indicador, metaInterna]
+            properties:
+              indicador: { type: string }
+              metaOficial: { type: number, readOnly: true }
+              metaInterna: { type: number }
+              margemAmarela: { type: number, description: 'Fração da meta consumida que liga o amarelo (ex.: 0,8)' }
+
+    Antecedencias:
+      type: object
+      properties:
+        antesDoCorteD1: { type: string, format: duration, default: PT2H }
+        antesDoSetimoDia: { type: string, format: duration, default: PT24H }
+
+    CanaisAlerta:
+      type: object
+      properties:
+        amarelo:
+          type: array
+          items: { $ref: '#/components/schemas/ReferenciaDeCanal' }
+        vermelho:
+          type: array
+          items: { $ref: '#/components/schemas/ReferenciaDeCanal' }
+
+    ReferenciaDeCanal:
+      type: object
+      required: [tipo, referencia]
+      properties:
+        tipo: { type: string, enum: [chat, incidentes, conformidade] }
+        referencia: { type: string, description: 'Referência ao cofre de segredos; nunca o segredo' }
+
+    VersaoRegras:
+      type: object
+      properties:
+        versao: { type: integer, readOnly: true }
+        vigenteDesde: { type: string, format: date-time }
+        endpointsAceitos: { type: array, items: { type: string } }
+        matrizAdditionalInfo: { type: object, additionalProperties: true }
+        tolerancias: { type: object, additionalProperties: true }
+        margemMarcaDagua: { type: string, format: duration }
+        autor: { type: string, readOnly: true }
+        motivo: { type: string, readOnly: true }
+
+    RegistroDeHistorico:
+      type: object
+      properties:
+        quando: { type: string, format: date-time }
+        cadastro: { type: string }
+        chave: { type: string }
+        usuario: { type: string }
+        perfil: { type: string }
+        aprovador: { type: [string, 'null'] }
+        propostaId: { type: [string, 'null'] }
+        correlationId: { type: string }
+        motivo: { type: string }
+        antes: {}
+        depois: {}
+
+    Reprocessamento:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        de: { type: string, format: date-time }
+        ate: { type: string, format: date-time }
+        versaoRegras: { type: integer }
+        situacao: { type: string, enum: [pedido, em_andamento, concluido, falhou] }
+        progresso: { type: number, minimum: 0, maximum: 1 }
+        resumo:
+          type: object
+          properties:
+            ocorrenciasAbertas: { type: integer }
+            ocorrenciasEncerradas: { type: integer }

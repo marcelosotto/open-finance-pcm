@@ -28,6 +28,17 @@ O fornecedor pode dar acesso por API, export ou webhook. O **importador** do Val
   - `503` quando o log está indisponível.
 - O produtor reenvia o lote inteiro em `429`, `503` ou falha de rede. O ingestor tolera o reenvio: o evento é idempotente pelo `eventId`.
 
+## <a id="envelope"></a>Envelope comum
+Todo evento da biblioteca traz o envelope do contrato de envio do Coletor. O Validador PCM grava `source` e `producer` e confere os outros na porta.
+
+| Campo | Tipo | Obrigatório | Descrição | Usado em |
+|---|---|---|---|---|
+| `eventType` | `chamada.capturada` | Sim | Tipo do evento; o ingestor do Validador PCM aceita só este da biblioteca | Ingestão |
+| `schemaVersion` | SemVer | Sim | Versão do contrato de envio; MAJOR diferente é recusado | Ingestão |
+| `source` | `trafego`, `coleta` ou `carga` | Sim | Tráfego de outro sistema, coleta ativa do Coletor ou teste de carga | [RN09](regras-de-negocio.md#rn09) |
+| `environment` | Texto | Sim | Marca do ambiente; diferente da do ingestor é recusado | [RN09](regras-de-negocio.md#rn09) |
+| `producedAt` | Data e hora UTC com ms | Sim | Quando a biblioteca gerou o evento | Observabilidade |
+
 ## <a id="chamada-capturada"></a>Evento `chamada.capturada`
 Um registro por chamada, com `role` dizendo o papel. Onde existe campo equivalente no reporte oficial, o nome e o significado são os oficiais ([campos](campos-obrigatorios.md#reporte), [F01](../00-visao-geral/referencias.md#f01), [F09](../00-visao-geral/referencias.md#f09)). O que não tem nome oficial fica em inglês, em `camelCase`, e marcado como **Próprio**. Os campos próprios servem só para conciliar e estimar; nunca vão para o reporte.
 
@@ -44,7 +55,10 @@ Um registro por chamada, com `role` dizendo o papel. Onde existe campo equivalen
 | `httpMethod` | Oficial | Texto | Sim | Método HTTP | [RN14](regras-de-negocio.md#rn14) |
 | `endpointUriPrefix` | Oficial | Texto | Sim no CLIENT | `https://{host}/{prefixo antes de /open-banking}`; não se aplica ao SERVER | [RN18](regras-de-negocio.md#rn18) |
 | `endpoint` | Oficial | Texto ou vazio | Não | Template já resolvido pela biblioteca; vazio se ela não souber | [RN12](regras-de-negocio.md#rn12), [VAL-55](catalogo-de-validacoes.md#val55) |
+| `unknownEndpoint` | Próprio | Booleano | Sim | URL fora do catálogo da biblioteca | [RN12](regras-de-negocio.md#rn12) |
 | `path` | Próprio | Texto | Sim | Caminho chamado, **sem** query string, para o Validador PCM resolver o template | [RN12](regras-de-negocio.md#rn12) |
+| `apiVersion`, `family`, `frequencyClass` | Próprio | Texto ou vazio | Sim | Do catálogo da biblioteca; vazios se ela não souber. A classe de frequência entra no p95 do papel SERVER | [RN62](regras-de-negocio.md#rn62), [API](../02-arquitetura/api.md) |
+| `responseBytes` | Próprio | Inteiro | Sim | Tamanho do corpo da resposta (o corpo não vem) | Investigação |
 | `statusCode` | Oficial | Inteiro de 200 a 599, ou vazio | Sim quando houver | Status da chamada. Timeout de 15 s é **408**, como no reporte ([RN13](regras-de-negocio.md#rn13)). Nunca `0`: sem nenhum status (falha de conexão), o campo fica vazio e `outcome` diz por quê | Conciliação |
 | `outcome` | Próprio | `response`, `timeout`, `connection-failure`, `cancelled-before-send` | Sim | Como a chamada terminou | [RN39](regras-de-negocio.md#rn39) |
 | `statusOrigin` | Próprio | `counterparty` ou `intermediary` | Sim | Se o status veio da contraparte ou de um intermediário da instituição (proxy, WAF) | [VAL-57](catalogo-de-validacoes.md#val57) |
@@ -54,7 +68,8 @@ Um registro por chamada, com `role` dizendo o papel. Onde existe campo equivalen
 | `correlationId` | Oficial | Texto ou vazio | Não | Liga as páginas de uma mesma paginação | Investigação |
 | `additionalInfo` | Oficial | Objeto | Sim no CLIENT (`{}` quando não há o que informar); no SERVER, quando a família exigir | Mesma estrutura do reporte oficial: as propriedades ficam **dentro** do objeto, nunca no primeiro nível ([propriedades](#additional-info)) | [RN19](regras-de-negocio.md#rn19) |
 | `documentHash` | Próprio | 64 hex ou vazio | Não | Apelido do documento, calculado pela biblioteca com a chave HMAC única da plataforma; nunca o documento ([RN33](regras-de-negocio.md#rn33), [ADR-004](../05-adr/ADR-004-pseudonimizacao-do-documento.md)) | Investigação |
-| `hmacKeyVersion` | Próprio | Texto | Sim se houver `documentHash` | Versão da chave usada, para a rotação | Investigação |
+| `accountHash` | Próprio | 64 hex ou vazio | Não | Apelido da conta, com a mesma chave e a mesma `hmacKeyVersion` do `documentHash`. Chega com o contrato de envio 0.5.0 do Coletor (pedido do back-office); até lá, vazio | Busca da [API](../02-arquitetura/api.md) |
+| `hmacKeyVersion` | Próprio | Texto | Sim se houver `documentHash` ou `accountHash` | Versão da chave usada, para a rotação | Investigação |
 | `producer` | Próprio | Texto | Sim | Instância e versão da biblioteca | Rastreio |
 
 ### <a id="additional-info"></a>Propriedades de `additionalInfo`
@@ -70,7 +85,7 @@ Seguem a estrutura e os nomes do reporte oficial ([F01](../00-visao-geral/refere
 
 Uma propriedade de `additionalInfo` enviada no primeiro nível do evento viola o contrato e é recusada por posição (`400`).
 
-**Decisão interna, fora do contrato:** o Validador PCM guarda o objeto como chegou e, **depois da leitura**, pode promover propriedades a colunas próprias (por exemplo `consent_id` e `error_codes` no ClickHouse) para parear, agrupar e validar ([modelo de dados](../04-dados/modelo-de-dados.md#clickhouse)). Isso não muda o contrato de entrada.
+**Decisão interna, fora do contrato:** o Validador PCM guarda o objeto como chegou e, **depois da leitura**, pode promover propriedades a colunas próprias (por exemplo `consent_id` e `error_codes` no ClickHouse) para parear, agrupar, validar e buscar pela [API](../02-arquitetura/api.md) ([modelo de dados](../04-dados/modelo-de-dados.md#clickhouse)). Hoje `consent_id` e `error_codes` são colunas materializadas. Isso não muda o contrato de entrada.
 
 ## Eventos do reporte
 - `reporte.lote`: o array enviado à PCM oficial, **exatamente** como sai do fornecedor, com `batchId`, `scheduledSendAt` (ou `sentAt`, se só houver acesso depois do envio) e os itens no formato oficial ([campos](campos-obrigatorios.md#reporte)).

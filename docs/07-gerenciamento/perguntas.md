@@ -34,6 +34,7 @@ Não há POC de PCM. Estas perguntas definem o escopo e foram levantadas **antes
 | <a id="pa14"></a>PA14 | ~~Como os eventos chegam?~~ **Respondida:** cada módulo tem o próprio ingestor. A biblioteca de medição envia ao Validador PCM por HTTP, com lotes JSON comprimidos com gzip, só metadados; gRPC fica como evolução, se o teste de carga pedir ([ADR-002](../05-adr/ADR-002-ingestao-por-endpoint-e-log-duravel.md)). |
 | <a id="pa18"></a>PA18 | ~~Qual broker e que bases a infra já opera?~~ **Respondida em 23/11/2026 pelo time de infra:** **Kafka**, que a instituição já opera, sempre atrás do ingestor, com releitura de 30 dias; RabbitMQ Streams deixa de ser alternativa. Um **cluster Kafka compartilhado** pela plataforma, com tópicos separados por módulo (Validador MQD, Validador PCM, Coletor), cada um com ACL e retenção próprias. **ClickHouse gerenciado no modelo BYOC** (Bring Your Own Cloud): roda na conta de nuvem da instituição (dados, discos e rede dela), e o fornecedor do ClickHouse opera só pelo plano de controle; um banco por módulo, partição mensal e TTL pela retenção. **MongoDB** para cadastro e tratamento; Redis só se precisar. No ambiente local: Redpanda e contêineres de ClickHouse e MongoDB ([RNF11](../01-requisitos/requisitos.md#rnf11)). O acesso de operação do fornecedor do ClickHouse vai para revisão do jurídico junto da [PA08](#pa08). |
 | <a id="pa29"></a>PA29 | Onde o Validador PCM roda em produção: Kubernetes, contêineres gerenciados ou VMs? Junto: qual o provedor de nuvem da conta BYOC do ClickHouse e se o Kafka e o MongoDB ficam na mesma conta. **Pendente de:** time de infra. |
+| <a id="pa31"></a>PA31 | A API do Validador PCM aceita só o BFF do back-office: por mTLS interno ou por token de serviço? Quem emite e gira a credencial? **Pendente de:** time de infra. No ambiente local, um token de teste fixo ([API](../02-arquitetura/api.md)). |
 | <a id="pa30"></a>PA30 | Que serviços de apoio já existem para usar: cofre de segredos, Prometheus/Grafana, logs e tracing, ferramenta de incidentes? **Pendente de:** time de infra. |
 | <a id="pa15"></a>PA15 | ~~Nome do módulo interno?~~ **Respondida:** "Validador PCM" no texto; "PCM oficial" para a plataforma do Open Finance; `pcm` no código. |
 
@@ -69,7 +70,7 @@ Não há POC de PCM. Estas perguntas definem o escopo e foram levantadas **antes
 | Responsável | Itens |
 |---|---|
 | Jurídico/DPO | [PA08](#pa08) retenção; acesso de operação do fornecedor do ClickHouse BYOC ([PA18](#pa18)) |
-| Time de infra | [PA29](#pa29) onde roda em produção, provedor da conta BYOC, Kafka e MongoDB na mesma conta; [PA30](#pa30) serviços de apoio existentes |
+| Time de infra | [PA29](#pa29) onde roda em produção, provedor da conta BYOC, Kafka e MongoDB na mesma conta; [PA30](#pa30) serviços de apoio existentes; [PA31](#pa31) autenticação do BFF na API |
 | Fornecedor de Open Finance | [PA25](#pa25) acesso ao lote e à resposta; se reporta o lado SERVER |
 | Open Finance Brasil | [PA20](#pa20), [PA21](#pa21), [PA22](#pa22), [PA23](#pa23) leituras conservadoras |
 | Engenharia de Open Finance | [PA28](#pa28) volume |

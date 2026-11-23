@@ -16,6 +16,7 @@ Relacionados: [casos de uso](casos-de-uso/README.md) · [requisitos](requisitos.
 | <a id="rn05"></a>RN05 | Um endpoint só é reportável se estiver na **lista de endpoints aceitos** da PCM oficial, que muda a cada quinze dias. O Validador PCM guarda essa lista com versão e data, e a atualiza por um processo revisado, nunca sozinho em produção. | Oficial [F10](../00-visao-geral/referencias.md#f10) + Produto |
 | <a id="rn06"></a>RN06 | Versões depreciadas de API continuam reportáveis, exceto a v1 da fase 2. | Oficial [F07](../00-visao-geral/referencias.md#f07) |
 | <a id="rn07"></a>RN07 | A PCM oficial trabalha por **organização** (`organisationId` do Diretório), não por marca. Um conglomerado pode reportar por organizações filhas. O Validador PCM agrupa tudo por organização. | Oficial [F07](../00-visao-geral/referencias.md#f07), [F19](../00-visao-geral/referencias.md#f19) |
+| <a id="rn09"></a>RN09 | **Origem e ambiente do evento.** O evento com `environment` diferente do ambiente do ingestor é recusado na porta. O evento com `source` = `carga` (teste de carga) é gravado, mas não entra em conciliação, pareamento, indicadores nem ocorrências: não é tráfego que a PCM oficial vai ver. `trafego` e `coleta` entram igual, nos dois papéis ([contrato de entrada](contrato-de-entrada.md#envelope)). | Produto |
 | <a id="rn08"></a>RN08 | O Validador PCM **não envia** nada à PCM oficial: nem reporte, nem correção ([PR03](../00-visao-geral/premissas.md#pr03)). | Produto |
 
 ## <a id="campos"></a>Campos do reporte privado

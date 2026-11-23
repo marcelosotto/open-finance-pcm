@@ -16,6 +16,7 @@ classDiagram
   }
   class Medicao {
     producer
+    source
     timestamp
     processTimespan
     statusCode

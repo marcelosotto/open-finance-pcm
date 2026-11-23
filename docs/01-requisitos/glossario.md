@@ -38,4 +38,7 @@ Relacionados: [regras de negócio](regras-de-negocio.md) · [modelo de domínio]
 | **`processTimespan`** | Duração da chamada reportada, em ms; a definição muda por papel e por release ([PA27](../07-gerenciamento/perguntas.md#pa27)). |
 | **Lista de endpoints aceitos** | Enum de templates de rota que a PCM oficial aceita, atualizado a cada quinze dias. |
 | **Matriz de `additionalInfo`** | Propriedades exigidas em `additionalInfo` por endpoint, método e status. |
+| **BFF do back-office** | Back-end único do portal interno, na frente da API de cada módulo; autoriza por perfil (atendimento, configuração, engenharia) e conduz a aprovação das mudanças. |
+| **`ETag` / `If-Match`** | Versão de um item devolvida na leitura e exigida na escrita, para que a mudança aprovada valha sobre o valor que foi aprovado. |
+| **`source`** | Origem do evento da biblioteca: `trafego`, `coleta` ou `carga` ([RN09](regras-de-negocio.md#rn09)). |
 | **Ingestor** | Porta HTTP própria do Validador PCM pela qual os produtores entregam eventos; cada módulo tem o seu. |

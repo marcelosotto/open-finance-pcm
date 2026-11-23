@@ -11,7 +11,7 @@ Toda participante do Open Finance Brasil reporta à **PCM oficial**, a Plataform
 - Back-end: .NET 10, monólito modular com ingestão separada ([ADR-001](docs/05-adr/ADR-001-stack-dotnet-clickhouse-mongodb.md), [ADR-006](docs/05-adr/ADR-006-monolito-modular.md))
 - Ingestão: ingestor próprio do Validador PCM (HTTP, lotes JSON gzip) e Kafka, sem expor o broker; tudo roda local com docker compose ([ADR-002](docs/05-adr/ADR-002-ingestao-por-endpoint-e-log-duravel.md))
 - Dados: ClickHouse para eventos e indicadores, MongoDB para regras e ocorrências
-- Telas: menu PCM no back-office comum da plataforma
+- Telas: menu PCM no portal interno, pelo BFF do back-office, que usa a API do Validador PCM ([API](docs/02-arquitetura/api.md), [OpenAPI](openapi/validador-pcm.yaml))
 
 ## Fluxo de trabalho
 1. Discutir e aprovar a documentação em `docs/`, caso de uso por caso de uso.
@@ -25,6 +25,7 @@ Toda participante do Open Finance Brasil reporta à **PCM oficial**, a Plataform
 | Decidir os pontos em aberto | [Perguntas](docs/07-gerenciamento/perguntas.md) |
 | Ler as regras | [Regras de negócio](docs/01-requisitos/regras-de-negocio.md) · [Catálogo de validações](docs/01-requisitos/catalogo-de-validacoes.md) · [Campos](docs/01-requisitos/campos-obrigatorios.md) |
 | Saber o que o Validador PCM recebe | [Contrato de entrada](docs/01-requisitos/contrato-de-entrada.md) |
+| Saber o que o Validador PCM oferece ao back-office | [API](docs/02-arquitetura/api.md) · [OpenAPI](openapi/validador-pcm.yaml) |
 | Discutir os casos de uso | [Casos de uso](docs/01-requisitos/casos-de-uso/README.md) · [Cenários Gherkin](docs/01-requisitos/gherkin/) |
 | Entender a arquitetura | [C1](docs/02-arquitetura/c4/C1-contexto.md) · [C2](docs/02-arquitetura/c4/C2-conteineres.md) · [C3](docs/02-arquitetura/c4/C3-componentes.md) · [C4](docs/02-arquitetura/c4/C4-codigo.md) · [Domínio](docs/03-design/classes/modelo-de-dominio.md) · [Sequências](docs/03-design/sequencia/README.md) · [Dados](docs/04-dados/modelo-de-dados.md) |
 | Ver as decisões técnicas | [ADRs](docs/05-adr/README.md) |
@@ -37,6 +38,7 @@ docs/
   00-visao-geral/          Termo de abertura, premissas, personas, referências
   01-requisitos/           Regras, catálogo de validações, requisitos, contrato de entrada,
                            casos de uso, Gherkin, telas, glossário, confronto com a POC
+  02-arquitetura/          API para o BFF do back-office
   02-arquitetura/c4/       C1 Contexto, C2 Contêineres, C3 Componentes, C4 Código
   03-design/               Modelo de domínio e diagramas de sequência
   04-dados/                Modelo de dados (MER)
@@ -44,6 +46,7 @@ docs/
   06-testes/               Estratégia de testes
   07-gerenciamento/        Perguntas, sequência de specs, insumo da constituição, riscos
   08-front-end/            Telas do menu PCM
+openapi/                   Contrato OpenAPI 3.1 da API do Validador PCM
 ```
 
 Para ler como site: `pip install mkdocs-material` e `mkdocs serve`.
