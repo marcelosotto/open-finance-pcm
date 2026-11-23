@@ -19,7 +19,7 @@ Fonte: [F09](../00-visao-geral/referencias.md#f09) e [F01](../00-visao-geral/ref
 | `additionalInfo` | Objeto | Obrigatório (`{}` se vazio) | Por regra da família | Matriz por endpoint ([RN19](regras-de-negocio.md#rn19)) |
 | `correlationId` | Texto, até 100 caracteres | Opcional | Não usado | Liga chamadas da mesma jornada |
 
-## Cadastros do PCM
+## Cadastros do Validador PCM
 Nos cadastros, tudo tem valor padrão. Um campo só é obrigatório quando não existe padrão que faça sentido.
 
 | Cadastro | Campo | Por que é obrigatório |

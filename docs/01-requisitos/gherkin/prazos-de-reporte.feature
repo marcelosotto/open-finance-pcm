@@ -28,7 +28,7 @@ Funcionalidade: Vigiar o prazo de envio
   Esquema do Cenário: Projeção do SLA D+1 por endpoint e método
     Dado que "GET /open-banking/accounts/v2/accounts" teve 10.000 chamadas medidas em 21/11
     E que <enviados> delas já foram enviadas às 06:00 de 22/11
-    Quando o PCM projeta o SLA D+1 sem novos envios
+    Quando o Validador PCM projeta o SLA D+1 sem novos envios
     Então a projeção deve ser <projecao>%
     E a severidade deve ser "<severidade>"
 
@@ -41,7 +41,7 @@ Funcionalidade: Vigiar o prazo de envio
   # RN22, VAL-31
   Cenário: Evento perto do sétimo dia
     Dado uma chamada medida há 6 dias e 1 hora que não está em nenhum lote enviado
-    Quando o PCM verifica os prazos
+    Quando o Validador PCM verifica os prazos
     Então deve abrir uma ocorrência crítica pela validação "VAL-31"
 
   # RN20, RN25, VAL-33

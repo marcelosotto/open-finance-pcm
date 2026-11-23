@@ -57,7 +57,7 @@ Espelham as regras de descarte da PCM oficial. A mensagem segue o formato oficia
 | <a id="val43"></a>VAL-43 | Campo de comparação oficial diferente da medição (`endpoint`, `httpMethod`, `statusCode`, organizações) | R×M | PAIRED_INCONSISTENT provável | [RN38](regras-de-negocio.md#rn38) |
 | <a id="val44"></a>VAL-44 | `timestamp` ou `processTimespan` fora da tolerância em relação à medição | R×M | Nenhum hoje; risco de indicador errado | [RN38](regras-de-negocio.md#rn38) |
 | <a id="val45"></a>VAL-45 | Chamada sem resposta medida e não reportada, ou reportada sem 408 depois de 15 s de espera | R×M | Faltante ou inconsistência | [RN39](regras-de-negocio.md#rn39) |
-| <a id="val46"></a>VAL-46 | Item aceito pelo PCM e descartado pela PCM oficial | R | — (defeito do PCM) | [RN34](regras-de-negocio.md#rn34) |
+| <a id="val46"></a>VAL-46 | Item aceito pelo Validador PCM e descartado pela PCM oficial | R | — (defeito do Validador PCM) | [RN34](regras-de-negocio.md#rn34) |
 
 ## <a id="pareamento"></a>Estimativa da contraparte
 Todas são estimativas ([RN42](regras-de-negocio.md#rn42)); o resultado diz o status que a PCM oficial provavelmente vai dar.
@@ -72,7 +72,7 @@ Todas são estimativas ([RN42](regras-de-negocio.md#rn42)); o resultado diz o st
 | <a id="val55"></a>VAL-55 | Template ou versão de `endpoint` diferente do publicado pela contraparte | Est | PAIRED_INCONSISTENT | [RN43](regras-de-negocio.md#rn43)(f) |
 | <a id="val56"></a>VAL-56 | Organização da contraparte diferente da do Diretório para o endereço chamado | Est | PAIRED_INCONSISTENT | [RN43](regras-de-negocio.md#rn43)(g) |
 | <a id="val57"></a>VAL-57 | Status produzido por intermediário da instituição (proxy, gateway, WAF), sem o cabeçalho de resposta da contraparte | M | PAIRED_INCONSISTENT ou UNPAIRED | [RN43](regras-de-negocio.md#rn43)(h) |
-| <a id="val58"></a>VAL-58 | No papel SERVER, chamada recebida pelo gateway e fora do lote de reporte | R×M | Instituição faltante | [RN45](regras-de-negocio.md#rn45) |
+| <a id="val58"></a>VAL-58 | No papel SERVER, chamada medida pela biblioteca SERVER e fora do lote do fornecedor | R×M | Instituição faltante | [RN45](regras-de-negocio.md#rn45) |
 
 ## <a id="indicadores"></a>Indicadores
 | ID | Validação | Regra |

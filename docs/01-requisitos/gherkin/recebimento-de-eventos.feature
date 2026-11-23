@@ -2,44 +2,72 @@
 # Casos de uso: UC01 — ../casos-de-uso/README.md
 # Regras (RNxx): ../regras-de-negocio.md · Contrato: ../contrato-de-entrada.md
 Funcionalidade: Receber eventos dos produtores
-  Como Coletor, gateway ou sistema de reporte
-  Quero entregar eventos sem depender do PCM
+  Como biblioteca de medição ou importador do fornecedor de Open Finance
+  Quero entregar eventos ao ingestor do Validador PCM sem depender dele
   Para que nada se perca e nenhuma chamada de negócio atrase
 
   # ADR-002
   Cenário: Lote válido é aceito depois de durável
-    Dado um lote com 500 eventos "medicao.client" válidos do Coletor
-    Quando o Coletor envia o lote ao endpoint de ingestão
+    Dado um lote com 500 eventos "chamada.capturada" válidos, com role "CLIENT"
+    Quando a biblioteca de medição envia o lote ao ingestor
     Então a resposta deve ser 202
     E os 500 eventos devem estar no log
+
+  # ADR-002, PA19
+  Cenário: Medição SERVER entra pelo mesmo fluxo
+    Dado um lote com 200 eventos "chamada.capturada" com role "SERVER", da biblioteca nas APIs que respondem
+    Quando a biblioteca envia o lote ao ingestor
+    Então a resposta deve ser 202
+    E os eventos devem ser gravados com role "SERVER"
 
   # RN33
   Cenário: Evento com documento em claro é recusado
     Dado um lote com 10 eventos em que o terceiro traz o documento "123.456.789-09" em claro
-    Quando o Coletor envia o lote
+    Quando a biblioteca envia o lote
     Então a resposta deve ser 400
     E a recusa deve apontar só a posição 3
     E os outros 9 eventos devem estar no log
 
+  # ADR-004
+  Cenário: Evento com corpo de resposta é recusado
+    Dado um lote com 5 eventos em que o segundo traz o corpo da resposta
+    Quando a biblioteca envia o lote
+    Então a resposta deve ser 400
+    E a recusa deve apontar só a posição 2
+
+  # RN13, contrato de entrada
+  Cenário: Status zero é recusado
+    Dado um evento de timeout com statusCode 0
+    Quando a biblioteca envia o lote
+    Então o evento deve ser recusado
+    E a mensagem deve dizer que o timeout de 15 segundos é 408 e que a falha sem status deixa o campo vazio
+
   # Contrato de entrada
   Cenário: Reenvio do mesmo lote não duplica
     Dado que um lote de 100 eventos já foi aceito
-    Quando o Coletor reenvia o mesmo lote
+    Quando a biblioteca reenvia o mesmo lote, com os mesmos eventId
     Então a resposta deve ser 202
     E deve haver só 100 eventos gravados para esse lote
 
   # ADR-002
   Cenário: Produtor acima da cota recebe 429
-    Dado que o Coletor passou da cota de ingestão do minuto
+    Dado que a biblioteca passou da cota de ingestão do minuto
     Quando envia mais um lote
     Então a resposta deve ser 429 com "Retry-After"
 
   # PR04
-  Cenário: PCM fora do ar não atrasa o produtor
-    Dado que o consumidor do PCM está parado
-    Quando o Coletor envia 10 lotes
+  Cenário: Validador PCM fora do ar não atrasa o produtor
+    Dado que o consumidor do Validador PCM está parado
+    Quando a biblioteca envia 10 lotes
     Então todos devem receber 202
     E o atraso do consumidor deve aparecer na observabilidade
+
+  # ADR-002, PA25
+  Cenário: Lote do fornecedor entra pelo importador
+    Dado um arquivo de exemplo com o lote que o fornecedor de Open Finance enviou à PCM oficial
+    Quando o importador do fornecedor lê o arquivo
+    Então o ingestor deve receber um evento "reporte.lote" com o batchId do arquivo
+    E os itens devem ficar exatamente como o fornecedor enviou
 
   # Contrato de entrada
   Cenário: Eventos chegam fora de ordem

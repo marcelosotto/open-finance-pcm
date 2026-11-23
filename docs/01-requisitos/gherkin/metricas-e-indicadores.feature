@@ -17,14 +17,14 @@ Funcionalidade: Calcular indicadores antes do ecossistema
   # RN46, VAL-63
   Cenário: UNPAIRED e inconsistentes acima de 1%
     Dado que a API de contas teve 10.000 chamadas no dia
-    E que o PCM previu 80 UNPAIRED e 40 PAIRED_INCONSISTENT
+    E que o Validador PCM previu 80 UNPAIRED e 40 PAIRED_INCONSISTENT
     Quando o dia fecha
     Então deve abrir uma ocorrência pela validação "VAL-63"
 
   # RN44
   Cenário: Timeout tolerado não pesa nos 1%
     Dado que a API de contas teve 10.000 chamadas no dia
-    E que o PCM previu 95 PAIRED_INCONSISTENT por 408 com pelo menos 15.000 ms
+    E que o Validador PCM previu 95 PAIRED_INCONSISTENT por 408 com pelo menos 15.000 ms
     Quando o dia fecha
     Então não deve haver ocorrência pela validação "VAL-63"
 

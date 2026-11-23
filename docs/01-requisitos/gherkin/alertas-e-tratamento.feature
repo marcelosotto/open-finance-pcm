@@ -9,7 +9,7 @@ Funcionalidade: Tratar ocorrências, alertar e manter regras
   # RN70
   Cenário: Falhas iguais se agrupam
     Dado 300 itens do dia com a mesma falha "VAL-06" no mesmo endpoint e método
-    Quando o PCM abre as ocorrências
+    Quando o Validador PCM abre as ocorrências
     Então deve haver uma ocorrência com contagem 300
     E a evidência deve ter até 5 fapiInteractionId
 
@@ -24,6 +24,19 @@ Funcionalidade: Tratar ocorrências, alertar e manter regras
     Dado uma ocorrência "RESOLVIDA" da validação "VAL-06"
     Quando a mesma falha aparece no dia seguinte
     Então a ocorrência deve voltar a "ABERTA" com a nova evidência
+
+  # RN73, PA09
+  Esquema do Cenário: Destino do alerta pelo nível
+    Dado uma ocorrência de severidade "<severidade>"
+    Quando o Validador PCM alerta
+    Então o alerta deve ir para "<destino>"
+
+    Exemplos:
+      | severidade | destino                                                        |
+      | baixa      | painel                                                         |
+      | média      | painel e chat do time                                          |
+      | alta       | painel e chat do time                                          |
+      | crítica    | painel, chat do time, ferramenta de incidentes e conformidade  |
 
   # RN73
   Cenário: Alerta crítico não se repete

@@ -1,6 +1,6 @@
 # Comportamento de tela
 
-Detalhes de interface que **não são regra de negócio**. O PCM é um menu do back-office comum da plataforma ([PA10](../07-gerenciamento/perguntas.md#pa10)); como construir as telas está no [guia de front-end](../08-front-end/README.md).
+Detalhes de interface que **não são regra de negócio**. O Validador PCM é um menu do back-office comum da plataforma ([PA10](../07-gerenciamento/perguntas.md#pa10)); como construir as telas está no [guia de front-end](../08-front-end/README.md).
 
 | ID | Tela | Comportamento | Regra |
 |---|---|---|---|
