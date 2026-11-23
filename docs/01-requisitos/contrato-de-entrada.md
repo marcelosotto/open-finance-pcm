@@ -40,7 +40,7 @@ Um registro por chamada, com `role` dizendo o papel. Onde existe campo equivalen
 | `attempt` | Próprio | Inteiro | Sim | 1 na primeira chamada; 2 ou mais nas repetições | [VAL-53](catalogo-de-validacoes.md#val53) |
 | `timestamp` | Oficial | Data e hora UTC com ms | Sim | No CLIENT, instante imediatamente antes do primeiro byte enviado; no SERVER, instante em que a chamada foi recebida | [RN15](regras-de-negocio.md#rn15) |
 | `processTimespan` | Oficial | Número (ms), maior que zero | Sim | Pela definição oficial vigente na data da chamada. Desde a 2026D: no CLIENT, até o último byte da resposta recebido; no SERVER, da chegada até o último byte enviado ([PA27](../07-gerenciamento/perguntas.md#pa27)) | [RN16](regras-de-negocio.md#rn16) |
-| `timeToFirstByte` | Próprio | Número (ms) ou vazio | Sim | Do `timestamp` até o primeiro byte da resposta. Cobre a definição anterior e a leitura de [PA27](../07-gerenciamento/perguntas.md#pa27) | [RN16](regras-de-negocio.md#rn16) |
+| `timeToFirstByte` | Próprio | Número (ms) ou vazio | Sim | Do `timestamp` até o primeiro byte da resposta. Campo extra; cobre a definição anterior à 2026D ([PA27](../07-gerenciamento/perguntas.md#pa27)) | [RN16](regras-de-negocio.md#rn16) |
 | `httpMethod` | Oficial | Texto | Sim | Método HTTP | [RN14](regras-de-negocio.md#rn14) |
 | `endpointUriPrefix` | Oficial | Texto | Sim no CLIENT | `https://{host}/{prefixo antes de /open-banking}`; não se aplica ao SERVER | [RN18](regras-de-negocio.md#rn18) |
 | `endpoint` | Oficial | Texto ou vazio | Não | Template já resolvido pela biblioteca; vazio se ela não souber | [RN12](regras-de-negocio.md#rn12), [VAL-55](catalogo-de-validacoes.md#val55) |
@@ -82,6 +82,6 @@ Sem acesso antes do envio, o importador traz o lote e a resposta em D+1, e o Val
 | # | Ponto | Com quem |
 |---|---|---|
 | 1 | Conferir campo a campo este contrato contra o contrato de saída da biblioteca (nome do fluxo, `eventId` determinístico, `attempt`, `outcome`, `statusOrigin`). | Coletor |
-| 2 | `processTimespan` pela definição oficial vigente (último byte desde a 2026D) e `timeToFirstByte` à parte ([PA27](../07-gerenciamento/perguntas.md#pa27)). | Coletor, staff de engenharia |
+| 2 | `processTimespan` pela definição oficial vigente (último byte desde a 2026D) e `timeToFirstByte` à parte ([PA27](../07-gerenciamento/perguntas.md#pa27)). | Coletor (decidido em [PA27](../07-gerenciamento/perguntas.md#pa27); falta o Coletor ajustar o contrato dele) |
 | 3 | A biblioteca resolve o template do endpoint? Se sim, o Validador PCM usa o dela e só confere. | Coletor |
 | 4 | Forma de acesso ao lote e à resposta (API, export ou webhook), se é possível antes do envio, e se o fornecedor reporta também o lado SERVER. | Fornecedor de Open Finance |

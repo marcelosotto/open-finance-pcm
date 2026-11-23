@@ -2,7 +2,7 @@
 
 Não há POC de PCM. Estas perguntas definem o escopo e foram levantadas **antes** de redigir a documentação, para não inventar regra. Cada resposta vira premissa, regra de negócio ou ADR, e a pergunta é riscada aqui, como no simulador.
 
-**Situação em 22/11/2026:** todas as perguntas da lista original foram respondidas. Algumas respostas são propostas que ainda dependem de outra área; elas ficam com **Pendente de** e o responsável, por papel. PA27 é nova e nasceu da revisão das respostas.
+**Situação em 22/11/2026:** todas as perguntas da lista original foram respondidas. Algumas respostas são propostas que ainda dependem de outra área; elas ficam com **Pendente de** e o responsável, por papel. PA27 nasceu da revisão das respostas e foi respondida em 23/11/2026.
 
 ## Escopo
 
@@ -47,7 +47,7 @@ Não há POC de PCM. Estas perguntas definem o escopo e foram levantadas **antes
 | <a id="pa24"></a>PA24 | ~~Taxa de conversão na primeira versão?~~ **Respondida:** depois, quando a medição SERVER estiver estável ([adiados](../01-requisitos/regras-de-negocio.md#adiados)). |
 | <a id="pa25"></a>PA25 | ~~Quem envia o lote e a resposta?~~ **Respondida:** quem envia à PCM oficial é o **fornecedor de Open Finance**. O Validador PCM pede a ele acesso ao lote e à resposta oficial (API, export ou webhook), de preferência antes do envio; sem isso, confere em D+1. O Validador PCM passa a ser **auditoria independente do fornecedor** ([PR09](../00-visao-geral/premissas.md#pr09)). **Pendente de:** fornecedor de Open Finance (forma de acesso e se ele reporta também o lado SERVER). |
 | <a id="pa26"></a>PA26 | ~~Antecedência dos alertas de prazo?~~ **Respondida:** 2 h antes das 08:00 (GMT) de D+1 e 24 h antes do 7º dia, configuráveis no back-office. O alerta serve para acionar o fornecedor ([RN23](../01-requisitos/regras-de-negocio.md#rn23)). |
-| <a id="pa27"></a>PA27 | **Nova.** A decisão sobre nomes pediu `processTimespan` "até o primeiro byte", mas a definição oficial vigente desde a release 2026D é "até o último byte recebido" no CLIENT ([F19](../00-visao-geral/referencias.md#f19)); "primeiro byte" era a definição anterior. Pela [PR01](../00-visao-geral/premissas.md#pr01), vale a oficial por data, e a biblioteca envia também `timeToFirstByte` para cobrir as duas leituras ([contrato](../01-requisitos/contrato-de-entrada.md)). **Pendente de:** staff de engenharia, para confirmar ou registrar um ADR de desvio. |
+| <a id="pa27"></a>PA27 | ~~A decisão sobre nomes pediu `processTimespan` "até o primeiro byte", mas a definição oficial vigente desde a release 2026D é "até o último byte recebido" no CLIENT ([F19](../00-visao-geral/referencias.md#f19)). Qual vale?~~ **Respondida em 23/11/2026:** vale a regra oficial vigente, conferida nas Release Notes da 2026D: no CLIENT, `processTimespan` vai até o último byte da resposta recebido ([PR01](../00-visao-geral/premissas.md#pr01)). A biblioteca envia `timeToFirstByte` como campo extra ([contrato](../01-requisitos/contrato-de-entrada.md)). Sem ADR de desvio. O Coletor alinha o contrato dele. |
 
 ## Volume
 
@@ -70,5 +70,4 @@ Não há POC de PCM. Estas perguntas definem o escopo e foram levantadas **antes
 | Time de infra | [PA18](#pa18) Kafka, ClickHouse e MongoDB já operados |
 | Fornecedor de Open Finance | [PA25](#pa25) acesso ao lote e à resposta; se reporta o lado SERVER |
 | Open Finance Brasil | [PA20](#pa20), [PA21](#pa21), [PA22](#pa22), [PA23](#pa23) leituras conservadoras |
-| Staff de engenharia | [PA27](#pa27) definição do `processTimespan` |
 | Engenharia de Open Finance | [PA28](#pa28) volume |
