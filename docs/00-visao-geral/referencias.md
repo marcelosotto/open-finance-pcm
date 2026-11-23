@@ -45,13 +45,13 @@ Lidas em 22/11/2026, na versão vigente nessa data. Toda regra marcada `Oficial`
 | <a id="f30"></a>F30 | [IN BCB nº 615/2025 — Manual de APIs 7.0](https://www.bcb.gov.br/content/estabilidadefinanceira/especialnor/IN615.pdf) (a mesma fonte F01 do Simulador). **Vigência a confirmar** ([PA23](../07-gerenciamento/perguntas.md#pa23)) | Timeout de 15 s e SLA de tempo de resposta por classe |
 
 ## <a id="contradicoes"></a>Contradições conhecidas entre fontes
-Cada uma virou pergunta em [perguntas](../07-gerenciamento/perguntas.md). Até a resposta, vale a fonte mais alta na ordem acima.
+Cada uma virou pergunta em [perguntas](../07-gerenciamento/perguntas.md). Até a confirmação com o Open Finance, vale a leitura conservadora abaixo, marcada como **a confirmar**.
 
 | Tema | Fonte A | Fonte B | Vale até resposta |
 |---|---|---|---|
-| Tolerância da meta diária | 3 dias por mês ([F20](#f20)) | 4 em 30 dias e 10 em 90 dias ([F07](#f07)) | F20 ([PA20](../07-gerenciamento/perguntas.md#pa20)) |
-| Fuso do corte das 08:00 | Horário de Brasília ([F07](#f07)) | GMT ([F22](#f22)) | GMT, o mais restritivo ([PA21](../07-gerenciamento/perguntas.md#pa21)) |
-| HTTP de item descartado | 207 ([F01](#f01)) | 400 nos exemplos ([F11](#f11)) | Tratar os dois ([PA22](../07-gerenciamento/perguntas.md#pa22)) |
+| Tolerância da meta diária | 3 dias por mês ([F20](#f20)) | 4 em 30 dias e 10 em 90 dias ([F07](#f07)) | F20, a confirmar ([PA20](../07-gerenciamento/perguntas.md#pa20)) |
+| Fuso do corte das 08:00 | Horário de Brasília ([F07](#f07)) | GMT ([F22](#f22)) | GMT, o mais restritivo, a confirmar ([PA21](../07-gerenciamento/perguntas.md#pa21)) |
+| HTTP de item descartado | 207 ([F01](#f01)) | 400 nos exemplos ([F11](#f11)) | Tratar os dois como descarte, a confirmar ([PA22](../07-gerenciamento/perguntas.md#pa22)) |
 | `fapiInteractionId` no CLIENT | Fora de `required` ([F01](#f01)) | Obrigatório ([F09](#f09)) | Obrigatório |
 | `timestamp` do SERVER | "Chamada disparada" ([F04](#f04)) | "Chamada recebida" ([F01](#f01)) | Recebida |
 
