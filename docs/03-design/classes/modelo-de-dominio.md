@@ -22,6 +22,7 @@ classDiagram
     outcome
     statusOrigin
     attempt
+    additionalInfo
   }
   class ItemDeReporte {
     endpoint

@@ -42,6 +42,22 @@ Funcionalidade: Receber eventos dos produtores
     Então o evento deve ser recusado
     E a mensagem deve dizer que o timeout de 15 segundos é 408 e que a falha sem status deixa o campo vazio
 
+  # Contrato de entrada, RN19
+  Cenário: Propriedades de additionalInfo chegam dentro do objeto
+    Dado um evento "chamada.capturada" CLIENT com additionalInfo contendo consentId "urn:bancoalfa:C1DD33123" e personType "PF"
+    Quando a biblioteca envia o lote
+    Então a resposta deve ser 202
+    E o evento deve ser gravado com o additionalInfo como chegou
+    E o consentId deve ficar disponível para o pareamento
+
+  # Contrato de entrada, RN19
+  Cenário: Propriedade de additionalInfo no primeiro nível é recusada
+    Dado um lote com 3 eventos em que o segundo traz consentId no primeiro nível, fora do additionalInfo
+    Quando a biblioteca envia o lote
+    Então a resposta deve ser 400
+    E a recusa deve apontar só a posição 2
+    E a mensagem deve dizer que consentId vai dentro de additionalInfo
+
   # Contrato de entrada
   Cenário: Reenvio do mesmo lote não duplica
     Dado que um lote de 100 eventos já foi aceito

@@ -1,6 +1,6 @@
 # Contrato de entrada
 
-> **Situação: pendente de alinhamento com o Coletor.** As decisões de 22/11/2026 já fixaram o produtor, os nomes e o transporte; falta confirmar o contrato campo a campo com a biblioteca de medição do Coletor e com o fornecedor de Open Finance. Cada ponto a alinhar está em [Pontos a alinhar](#pontos-a-alinhar).
+> **Situação: alinhado com o Coletor em 23/11/2026.** O contrato de envio da biblioteca de medição (versão 0.4.0) usa os nomes e os valores deste contrato, com as propriedades de `additionalInfo` dentro do objeto, como no reporte oficial. O que ainda falta, sobretudo com o fornecedor de Open Finance, está em [Pontos a alinhar](#pontos-a-alinhar).
 
 Relacionados: [ADR-002](../05-adr/ADR-002-ingestao-por-endpoint-e-log-duravel.md) · [regras de negócio](regras-de-negocio.md) · [campos obrigatórios](campos-obrigatorios.md)
 
@@ -48,17 +48,29 @@ Um registro por chamada, com `role` dizendo o papel. Onde existe campo equivalen
 | `statusCode` | Oficial | Inteiro de 200 a 599, ou vazio | Sim quando houver | Status da chamada. Timeout de 15 s é **408**, como no reporte ([RN13](regras-de-negocio.md#rn13)). Nunca `0`: sem nenhum status (falha de conexão), o campo fica vazio e `outcome` diz por quê | Conciliação |
 | `outcome` | Próprio | `response`, `timeout`, `connection-failure`, `cancelled-before-send` | Sim | Como a chamada terminou | [RN39](regras-de-negocio.md#rn39) |
 | `statusOrigin` | Próprio | `counterparty` ou `intermediary` | Sim | Se o status veio da contraparte ou de um intermediário da instituição (proxy, WAF) | [VAL-57](catalogo-de-validacoes.md#val57) |
-| `errorCodes` | Oficial (`additionalInfo`) | Texto ou vazio | Não | `errors[0].code` do corpo de um 4xx ou 5xx, extraído pela biblioteca; o corpo não sai dela | [VAL-22](catalogo-de-validacoes.md#val22) |
 | `clientOrgId` | Oficial | UUID | Sim | Organização que chamou; no SERVER, vem do certificado e do token do chamador | [RN17](regras-de-negocio.md#rn17) |
 | `clientSSId` | Oficial | UUID | Sim | Software statement usado na chamada | [RN17](regras-de-negocio.md#rn17) |
 | `serverOrgId` | Oficial | UUID | Sim | Organização que respondeu, pelo Diretório | [VAL-56](catalogo-de-validacoes.md#val56) |
 | `correlationId` | Oficial | Texto ou vazio | Não | Liga as páginas de uma mesma paginação | Investigação |
-| `consentId` | Oficial (`additionalInfo`) | Texto ou vazio | Não | Consentimento da chamada | [RN19](regras-de-negocio.md#rn19) |
-| `grantType` | Oficial (`additionalInfo`) | Texto ou vazio | Não | Em `/token` | [VAL-23](catalogo-de-validacoes.md#val23) |
-| `personType` | Oficial (`additionalInfo`) | `PF`, `PJ` ou vazio | Não | Quando conhecido | [RN19](regras-de-negocio.md#rn19) |
+| `additionalInfo` | Oficial | Objeto | Sim no CLIENT (`{}` quando não há o que informar); no SERVER, quando a família exigir | Mesma estrutura do reporte oficial: as propriedades ficam **dentro** do objeto, nunca no primeiro nível ([propriedades](#additional-info)) | [RN19](regras-de-negocio.md#rn19) |
 | `documentHash` | Próprio | 64 hex ou vazio | Não | Apelido do documento, calculado pela biblioteca com a chave HMAC única da plataforma; nunca o documento ([RN33](regras-de-negocio.md#rn33), [ADR-004](../05-adr/ADR-004-pseudonimizacao-do-documento.md)) | Investigação |
 | `hmacKeyVersion` | Próprio | Texto | Sim se houver `documentHash` | Versão da chave usada, para a rotação | Investigação |
 | `producer` | Próprio | Texto | Sim | Instância e versão da biblioteca | Rastreio |
+
+### <a id="additional-info"></a>Propriedades de `additionalInfo`
+Seguem a estrutura e os nomes do reporte oficial ([F01](../00-visao-geral/referencias.md#f01), [RN19](regras-de-negocio.md#rn19)). A biblioteca preenche as que conhece; as exigidas por endpoint, método e status vêm da matriz vigente.
+
+| Propriedade | Tipo | Descrição | Usado em |
+|---|---|---|---|
+| `errorCodes` | Texto | `errors[0].code` do corpo de um 4xx ou 5xx, extraído pela biblioteca; o corpo não sai dela | [VAL-22](catalogo-de-validacoes.md#val22) |
+| `consentId` | Texto (URN) | Consentimento da chamada | [RN19](regras-de-negocio.md#rn19), pareamento |
+| `grantType` | Texto | Em `/token` | [VAL-23](catalogo-de-validacoes.md#val23) |
+| `personType` | `PF` ou `PJ` | Quando conhecido | [RN19](regras-de-negocio.md#rn19) |
+| Demais da matriz (ex.: `enrollmentId`) | Pela matriz | Mesmo objeto, mesmos nomes oficiais | [RN31](regras-de-negocio.md#rn31) |
+
+Uma propriedade de `additionalInfo` enviada no primeiro nível do evento viola o contrato e é recusada por posição (`400`).
+
+**Decisão interna, fora do contrato:** o Validador PCM guarda o objeto como chegou e, **depois da leitura**, pode promover propriedades a colunas próprias (por exemplo `consent_id` e `error_codes` no ClickHouse) para parear, agrupar e validar ([modelo de dados](../04-dados/modelo-de-dados.md#clickhouse)). Isso não muda o contrato de entrada.
 
 ## Eventos do reporte
 - `reporte.lote`: o array enviado à PCM oficial, **exatamente** como sai do fornecedor, com `batchId`, `scheduledSendAt` (ou `sentAt`, se só houver acesso depois do envio) e os itens no formato oficial ([campos](campos-obrigatorios.md#reporte)).
@@ -81,7 +93,7 @@ Sem acesso antes do envio, o importador traz o lote e a resposta em D+1, e o Val
 ## <a id="pontos-a-alinhar"></a>Pontos a alinhar
 | # | Ponto | Com quem |
 |---|---|---|
-| 1 | Conferir campo a campo este contrato contra o contrato de saída da biblioteca (nome do fluxo, `eventId` determinístico, `attempt`, `outcome`, `statusOrigin`). | Coletor |
+| 1 | ~~Conferir campo a campo este contrato contra o contrato de saída da biblioteca (nome do fluxo, `eventId` determinístico, `attempt`, `outcome`, `statusOrigin`).~~ **Fechado em 23/11/2026:** o contrato de envio do Coletor (versão 0.4.0) usa os mesmos nomes e valores, com `additionalInfo` como objeto. | Coletor |
 | 2 | `processTimespan` pela definição oficial vigente (último byte desde a 2026D) e `timeToFirstByte` à parte ([PA27](../07-gerenciamento/perguntas.md#pa27)). | Coletor (decidido em [PA27](../07-gerenciamento/perguntas.md#pa27); falta o Coletor ajustar o contrato dele) |
 | 3 | A biblioteca resolve o template do endpoint? Se sim, o Validador PCM usa o dela e só confere. | Coletor |
 | 4 | Forma de acesso ao lote e à resposta (API, export ou webhook), se é possível antes do envio, e se o fornecedor reporta também o lado SERVER. | Fornecedor de Open Finance |

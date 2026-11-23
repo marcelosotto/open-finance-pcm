@@ -43,7 +43,9 @@ erDiagram
     uuid client_org_id
     uuid client_ss_id
     uuid server_org_id
-    string consent_id
+    string additional_info_json "objeto como chegou"
+    string consent_id "derivado de additionalInfo"
+    string error_codes "derivado de additionalInfo"
     string document_hash
     string hmac_key_version
     datetime64 received_at
@@ -165,6 +167,8 @@ erDiagram
 | `resultados_par` | Conciliação e previsão por chave, com versão | `ReplacingMergeTree(versao_janela)` | 13 meses |
 | `janelas` | Situação e versão de cada hora | `ReplacingMergeTree(versao)` | 13 meses |
 | `indicadores_dia` | Agregados diários por organização, endpoint e método | `AggregatingMergeTree` alimentado por MV | 13 meses |
+
+`additional_info_json` guarda o objeto `additionalInfo` como chegou, igual ao contrato de entrada e ao reporte oficial. `consent_id` e `error_codes` são colunas derivadas dele na leitura, para pareamento, agrupamento e [VAL-22](../01-requisitos/catalogo-de-validacoes.md#val22). Promover uma propriedade a coluna é decisão interna do Validador PCM e não muda o [contrato de entrada](../01-requisitos/contrato-de-entrada.md#additional-info).
 
 Índice bloom filter em `fapi_interaction_id` nas tabelas de evento, como na POC, para a investigação ([UC12](../01-requisitos/casos-de-uso/README.md#uc12)).
 
