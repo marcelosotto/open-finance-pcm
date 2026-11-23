@@ -6,15 +6,15 @@ Mostra os módulos e o caminho de um evento, da ingestão à ocorrência.
 
 ```mermaid
 flowchart LR
-  subgraph ing["Ingestão"]
+  subgraph ing["Ingestor"]
     i1["Autenticar produtor<br/><small>cota, fluxo permitido</small>"]
-    i2["Validar contrato<br/><small>formato, documento em claro</small>"]
+    i2["Validar contrato<br/><small>formato, documento em claro,<br/>corpo presente</small>"]
     i3["Publicar no log<br/><small>chave: fapiInteractionId</small>"]
     i1-->i2-->i3
   end
 
   subgraph cons["Consumidor"]
-    c1["Desduplicar<br/><small>chaveDoEvento</small>"]
+    c1["Desduplicar<br/><small>eventId</small>"]
     c2["Normalizar<br/><small>template, papel, organizações</small>"]
     c3["Validar item<br/><small>VAL-01 a VAL-23</small>"]
     c4["Gravar lote<br/><small>eventos e resultados</small>"]
@@ -53,16 +53,17 @@ flowchart LR
 
 | Módulo | Responsabilidade |
 |---|---|
-| Ingestão | Contrato, autenticação e cota por produtor, publicação no log |
+| Ingestor | Contrato, autenticação e cota por produtor, recusa de corpo e de documento em claro, publicação no log |
+| Importador do fornecedor | Lê o lote e a resposta na forma que o fornecedor oferecer e publica no ingestor ([PA25](../../07-gerenciamento/perguntas.md#pa25)) |
 | Normalização | Converte medição e reporte para o mesmo modelo: papel, template, organizações, `timestamp` e `processTimespan` pela definição vigente na data ([RN16](../../01-requisitos/regras-de-negocio.md#rn16)) |
 | Validação de item | Aplica as validações que olham um item só ([catálogo](../../01-requisitos/catalogo-de-validacoes.md#campo)) |
 | Janelas | Marca d'água, fechamento e reabertura ([ADR-003](../../05-adr/ADR-003-pareamento-por-janela-e-marca-dagua.md)) |
-| Conciliação | Medido × reportado por papel |
+| Conciliação | Medido pela biblioteca × reportado pelo fornecedor, por papel ([PR09](../../00-visao-geral/premissas.md#pr09)) |
 | Estimativa | Reporte esperado da contraparte e previsão de pareamento |
 | Prazos | Contagem regressiva e projeção dos SLAs |
 | Indicadores | Agregados por dia, organização, endpoint e método, com metas |
 | Ocorrências | Agrupamento, estados, histórico e reabertura |
-| Alertas | Canais por severidade, sem repetição |
+| Alertas | Três níveis (informativo, amarelo, vermelho), sem repetição ([RN73](../../01-requisitos/regras-de-negocio.md#rn73)) |
 | Regras | Cadastros versionados e reprocessamento ([ADR-005](../../05-adr/ADR-005-regras-versionadas-e-reprocessamento.md)) |
 | Participantes | Organizações e software statements, a partir do Diretório |
 | Relógio | Hora injetada, para testes de prazo e de janela sem esperar |

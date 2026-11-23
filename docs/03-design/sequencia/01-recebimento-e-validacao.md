@@ -1,25 +1,25 @@
 # 01 — Recebimento e validação de evento
 
-O produtor nunca espera a validação: ele recebe `202` assim que o lote está no log ([PR04](../../00-visao-geral/premissas.md#pr04)).
+A biblioteca de medição envia em segundo plano e nunca espera a validação: recebe `202` assim que o lote está no log ([PR04](../../00-visao-geral/premissas.md#pr04)). O mesmo caminho vale para os lotes do importador do fornecedor.
 
 ```mermaid
 sequenceDiagram
-  participant P as Produtor (Coletor)
-  participant I as Ingestão
+  participant P as Biblioteca de medição
+  participant I as Ingestor do Validador PCM
   participant L as Log
   participant C as Consumidor
   participant R as Regras (cache)
   participant CH as ClickHouse
 
-  P->>I: POST /ingestao/v1/medicao.client (lote gzip)
+  P->>I: POST /ingestao/v1/chamada.capturada (lote gzip, role CLIENT ou SERVER, só metadados)
   I->>I: Autentica produtor e confere cota
   alt Cota excedida
     I-->>P: 429 + Retry-After
   else Dentro da cota
-    I->>I: Valida contrato e procura documento em claro
+    I->>I: Valida contrato, recusa corpo e documento em claro
     I->>L: Publica eventos válidos (chave fapiInteractionId)
     alt Log indisponível
-      I-->>P: 503 (produtor guarda e reenvia)
+      I-->>P: 503 (a biblioteca guarda no buffer e reenvia)
     else Gravado
       I-->>P: 202, ou 400 com as posições recusadas
     end
@@ -27,7 +27,7 @@ sequenceDiagram
 
   loop Lotes grandes
     L->>C: Eventos
-    C->>C: Desduplica por chaveDoEvento
+    C->>C: Desduplica por eventId
     C->>R: Versão vigente das regras
     R-->>C: Lista de endpoints, matriz, validações
     C->>C: Normaliza e aplica VAL-01 a VAL-23

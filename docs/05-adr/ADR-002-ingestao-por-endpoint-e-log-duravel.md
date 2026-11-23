@@ -1,26 +1,26 @@
-# ADR-002: Ingestão por endpoint próprio e log durável
+# ADR-002: Ingestor próprio do Validador PCM e log durável
 
-**Status:** Proposto
+**Status:** Aceito. O broker (Kafka) está pendente de confirmação com o time de infra ([PA18](../07-gerenciamento/perguntas.md#pa18)).
 **Data:** 2026-11-22
 
 Relacionados: [C2](../02-arquitetura/c4/C2-conteineres.md) · [contrato de entrada](../01-requisitos/contrato-de-entrada.md) · [ADR-003](ADR-003-pareamento-por-janela-e-marca-dagua.md) · [ADR-005](ADR-005-regras-versionadas-e-reprocessamento.md)
 
 ## Contexto
-O PCM recebe três fluxos de eventos ([contrato de entrada](../01-requisitos/contrato-de-entrada.md)):
+O Validador PCM recebe três fluxos de eventos ([contrato de entrada](../01-requisitos/contrato-de-entrada.md)):
 
-1. a **telemetria CLIENT**, produzida pelo Coletor a cada chamada que a instituição faz como receptora;
-2. a **telemetria SERVER**, com as chamadas que a instituição recebe como transmissora;
-3. o **lote de reporte**, isto é, o que o sistema de reporte vai enviar à PCM oficial.
+1. a **medição**, um registro por chamada com `role` CLIENT ou SERVER, produzida pela biblioteca de medição: nos sistemas que chamam e, como middleware, nas APIs que respondem ([PA19](../07-gerenciamento/perguntas.md#pa19));
+2. o **lote de reporte**, isto é, o que o fornecedor de Open Finance envia à PCM oficial;
+3. a **resposta oficial** a cada lote, também vinda do fornecedor ([PA25](../07-gerenciamento/perguntas.md#pa25)).
 
-O volume acompanha todo o tráfego Open Finance da instituição, com picos no início da coleta diária e na carga inicial de recursos. Os produtores são de outros times e não podem depender da disponibilidade nem do formato interno do PCM.
+O volume acompanha todo o tráfego Open Finance da instituição, nos dois papéis, com picos no início da coleta diária e na carga inicial de recursos. O número exato ainda não é conhecido ([PA28](../07-gerenciamento/perguntas.md#pa28)). Os produtores são de outros times ou de fora da instituição e não podem depender da disponibilidade nem do formato interno do Validador PCM.
 
-O PCM tem uma particularidade que o MQD e o Coletor não têm. Ele **cruza** fluxos diferentes da mesma chamada: o que a receptora e a transmissora reportam, e o que foi medido contra o que vai ser reportado. Os dois lados chegam em momentos diferentes, e o reporte oficial tem prazo próprio ([RN20](../01-requisitos/regras-de-negocio.md#rn20)). Por isso o cruzamento só fecha depois de uma janela de tempo, e eventos atrasados precisam reabrir o resultado. Uma mudança de regra também exige **reprocessar** o passado ([ADR-005](ADR-005-regras-versionadas-e-reprocessamento.md)).
+O Validador PCM tem uma particularidade que o Validador MQD não tem. Ele **cruza** fluxos diferentes da mesma chamada: o que a receptora e a transmissora reportam, e o que foi medido contra o que foi reportado. Os dois lados chegam em momentos diferentes, e o reporte oficial tem prazo próprio ([RN20](../01-requisitos/regras-de-negocio.md#rn20)). Por isso o cruzamento só fecha depois de uma janela de tempo, e eventos atrasados precisam reabrir o resultado. Uma mudança de regra também exige **reprocessar** o passado ([ADR-005](ADR-005-regras-versionadas-e-reprocessamento.md)).
 
-**Hipótese levantada na concepção (não é decisão):** um endpoint que aceite muito throughput, enfileire num RabbitMQ, junte em lotes maiores, valide e grave no ClickHouse, sem expor o broker aos produtores. Este ADR compara essa hipótese com as alternativas, sem partir dela.
+Na concepção houve duas hipóteses. A primeira era um endpoint que enfileirasse num RabbitMQ, juntasse lotes, validasse e gravasse no ClickHouse. A segunda era uma API de ingestão única da plataforma, distribuindo para Validador MQD e Validador PCM. A decisão de 22/11/2026 é **um ingestor por módulo** ([PA14](../07-gerenciamento/perguntas.md#pa14)). A comparação abaixo foi feita sem partir de nenhuma das duas.
 
 ## Ponto fixo, em qualquer opção
-**O broker nunca é exposto aos produtores.** Quem produz fala com um **endpoint de ingestão** do PCM, com contrato versionado, autenticação por produtor e resposta `202` só depois de o lote estar durável. Assim:
-- o PCM pode trocar o broker sem mudar os produtores;
+**O broker nunca é exposto aos produtores.** Quem produz fala com o **ingestor** do Validador PCM, com contrato versionado, autenticação por produtor e resposta `202` só depois de o lote estar durável. Assim:
+- o Validador PCM pode trocar o broker sem mudar os produtores;
 - cada produtor tem cota e identidade próprias, e um produtor ruidoso não derruba os outros;
 - o contrato é validado na porta: lote malformado volta `400` ao produtor, e não vira lixo na fila.
 
@@ -83,16 +83,20 @@ O endpoint grava arquivos (Parquet ou JSON comprimido) num bucket; uma carga per
 
 **Em todas as opções**, o cruzamento por janela e o tratamento de dado atrasado ficam no ClickHouse, sobre a tabela bruta, com marca d'água ([ADR-003](ADR-003-pareamento-por-janela-e-marca-dagua.md)). Nenhum broker fecha uma janela de horas com eventos atrasados de forma mais simples que uma consulta sobre a tabela bruta. A escolha do broker muda durabilidade, replay e pico, e não a lógica do pareamento.
 
-## Decisão (proposta)
-1. **Endpoint de ingestão próprio** (HTTP/2 com lotes JSON comprimidos; gRPC como opção do mesmo contrato), que responde `202` só depois de o lote estar no log. O broker nunca é exposto.
-2. **Log durável com replay** entre o endpoint e o ClickHouse: **Kafka ou Redpanda**, particionado por `fapiInteractionId`, com retenção mínima igual ao maior prazo de reporte mais a margem de atraso ([RN20](../01-requisitos/regras-de-negocio.md#rn20)). **RabbitMQ Streams é equivalente aceitável** se a instituição já operar RabbitMQ e não Kafka: o critério de desempate é a peça que já se opera ([PA18](../07-gerenciamento/perguntas.md#pa18)). Fila clássica sem replay fica descartada.
-3. **Consumidor em lote em .NET**, que valida o evento, insere em lotes grandes e síncronos no ClickHouse e só então confirma o offset. Sem o motor Kafka do ClickHouse.
-4. **Tabela bruta no ClickHouse** como fonte do pareamento, das janelas e do reprocessamento de curto prazo. Object storage fica como cópia de longo prazo, se a retenção pedida passar do TTL da tabela ([PA08](../07-gerenciamento/perguntas.md#pa08)).
+## Decisão
+1. **Um ingestor por módulo.** O Validador PCM tem o próprio ingestor, o próprio Kafka, o próprio validador e o próprio ClickHouse. O Validador MQD tem os dele. A biblioteca de medição envia aos dois: ao Validador MQD, metadados e corpo; ao Validador PCM, **só metadados**. O Validador PCM nunca recebe o corpo ([ADR-004](ADR-004-pseudonimizacao-do-documento.md)).
+2. **Transporte:** HTTP com lotes JSON comprimidos com gzip. O ingestor responde `202` só depois de o lote estar no log, e o broker nunca é exposto. gRPC fica como evolução do mesmo contrato, se o teste de carga (k6) pedir ([PA14](../07-gerenciamento/perguntas.md#pa14)).
+3. **Log durável com replay:** **Kafka**, particionado por `fapiInteractionId`, com releitura de 30 dias, sempre atrás do ingestor. Essa retenção cobre o prazo de 7 dias do reporte, a margem de atraso e o reenvio pela releitura ([RN20](../01-requisitos/regras-de-negocio.md#rn20), [PA08](../07-gerenciamento/perguntas.md#pa08)). O Kafka está **pendente de confirmação com o time de infra** ([PA18](../07-gerenciamento/perguntas.md#pa18)). Se a instituição operar só RabbitMQ, RabbitMQ Streams é a alternativa equivalente, e a troca exige revisar este ADR. Fila clássica sem replay fica descartada.
+4. **Consumidor em lote em .NET**, que valida o evento, insere em lotes grandes e síncronos no ClickHouse e só então confirma o offset. Sem o motor Kafka do ClickHouse.
+5. **Tabela bruta no ClickHouse** como fonte do pareamento, das janelas e do reprocessamento de curto prazo, com eventos por 90 dias. Divergências e indicadores ficam por 13 meses. A retenção está pendente do jurídico ([PA08](../07-gerenciamento/perguntas.md#pa08)).
+6. **Importador do fornecedor.** O lote e a resposta oficial chegam do fornecedor de Open Finance por API, export ou webhook, a definir com ele ([PA25](../07-gerenciamento/perguntas.md#pa25)). Um importador do Validador PCM adapta a forma do fornecedor aos fluxos `reporte.lote` e `reporte.resposta` e publica no mesmo ingestor. O resto do Validador PCM não muda quando a forma de acesso muda.
+7. **Tudo roda 100% local com docker compose:** ingestor, Redpanda no lugar do Kafka (mesmo protocolo, menos peças), ClickHouse e MongoDB. Os testes de integração usam Testcontainers ([RNF11](../01-requisitos/requisitos.md#rnf11), [PR10](../00-visao-geral/premissas.md#pr10)).
 
-**Por que não (c):** é a mais simples, mas devolve ao produtor a lentidão do ClickHouse, e isso quebra o isolamento justamente no pico. **Por que não (d) sozinha:** a latência atrasa os alertas de campo e prazo, que são o motivo do PCM.
+**Por que não (c):** é a mais simples, mas devolve ao produtor a lentidão do ClickHouse, e isso quebra o isolamento justamente no pico. **Por que não (d) sozinha:** a latência atrasa os alertas de campo e de prazo, que precisam sair em minutos ([PA07](../07-gerenciamento/perguntas.md#pa07)). **Por que não uma ingestão única da plataforma:** ela acopla o Validador MQD e o Validador PCM no mesmo caminho quente e na mesma retenção, e o Validador PCM nunca deve ver o corpo que passa pelo Validador MQD.
 
 ## Consequências
-- Uma peça nova se a instituição não operar nenhum dos brokers; mitigável pela escolha de [PA18](../07-gerenciamento/perguntas.md#pa18).
+- Cada módulo opera um ingestor e um tópico próprios. Se o time de infra já operar Kafka, isso é um cluster compartilhado com tópicos separados, não uma peça nova por módulo.
+- A biblioteca envia duas vezes cada chamada, uma por módulo. O envio é em segundo plano e não atrasa a chamada ([PR04](../00-visao-geral/premissas.md#pr04)); a biblioteca mantém um buffer por destino, e a queda de um validador não afeta o outro.
 - O contrato com os produtores fica estável mesmo se o broker mudar.
-- Reprocessar uma regra nova é reler a tabela bruta; refazer a própria ingestão é reler o log dentro da retenção.
-- O mesmo padrão pode servir ao MQD e ao Coletor. A decisão final deve ser a mesma para os três módulos, para a plataforma operar um broker só.
+- Reprocessar uma regra nova é reler a tabela bruta; refazer a própria ingestão é reler o log dentro dos 30 dias. O Coletor não guarda eventos depois do aceite: o reenvio é sempre pela releitura do log.
+- O tamanho do cluster e das partições depende do volume ([PA28](../07-gerenciamento/perguntas.md#pa28)).

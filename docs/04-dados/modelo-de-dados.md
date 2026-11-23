@@ -2,7 +2,7 @@
 
 Relacionados: [modelo de domínio](../03-design/classes/modelo-de-dominio.md) · [ADR-001](../05-adr/ADR-001-stack-dotnet-clickhouse-mongodb.md) · [ADR-003](../05-adr/ADR-003-pareamento-por-janela-e-marca-dagua.md) · [ADR-004](../05-adr/ADR-004-pseudonimizacao-do-documento.md)
 
-ClickHouse para volume e MongoDB para estado ([PA13](../07-gerenciamento/perguntas.md#pa13)). As tabelas, coleções e chaves abaixo são proposta.
+ClickHouse para volume e MongoDB para estado ([PA13](../07-gerenciamento/perguntas.md#pa13)). As tabelas, coleções e chaves abaixo são proposta. A retenção segue [PA08](../07-gerenciamento/perguntas.md#pa08), pendente do jurídico: log de ingestão (Kafka) 30 dias, eventos e resultados por item 90 dias, divergências, ocorrências e indicadores 13 meses.
 
 ## Diagrama entidade-relacionamento
 
@@ -25,28 +25,31 @@ erDiagram
   PARTICIPANTE ||--o{ INDICADOR_DIA : "medido"
 
   EVENTO_MEDICAO {
-    uuid chave_do_evento PK
+    uuid event_id PK
     uuid fapi_interaction_id
+    uuid received_fapi_interaction_id
     string role "CLIENT ou SERVER"
-    string fonte "coletor ou gateway"
+    string producer "instancia e versao da biblioteca"
     datetime64 timestamp
     float64 process_timespan
+    float64 time_to_first_byte
     string http_method
     string endpoint
     string endpoint_uri_prefix
-    uint16 status_code
-    string desfecho
-    string origem_do_status
-    uint8 tentativa
+    uint16 status_code "vazio sem resposta"
+    string outcome
+    string status_origin
+    uint8 attempt
     uuid client_org_id
     uuid client_ss_id
     uuid server_org_id
     string consent_id
-    string documento_hash
-    datetime64 recebido_em
+    string document_hash
+    string hmac_key_version
+    datetime64 received_at
   }
   ITEM_REPORTE {
-    uuid lote_id FK
+    uuid batch_id FK
     uint16 posicao
     uuid fapi_interaction_id
     string role
@@ -63,25 +66,25 @@ erDiagram
     string additional_info_json
   }
   LOTE_REPORTE {
-    uuid lote_id PK
-    datetime64 envio_previsto_em
-    datetime64 enviado_em
+    uuid batch_id PK
+    datetime64 scheduled_send_at
+    datetime64 sent_at
     uint16 itens
   }
   RESPOSTA_OFICIAL {
-    uuid lote_id PK
+    uuid batch_id PK
     uint16 status_http
     datetime64 recebida_em
   }
   RESPOSTA_ITEM {
-    uuid lote_id FK
+    uuid batch_id FK
     uint16 posicao
     string status "ACCEPTED ou DISCARDED"
     uuid report_id
     string mensagem
   }
   RESULTADO_ITEM {
-    uuid lote_id FK
+    uuid batch_id FK
     uint16 posicao
     string validacao
     uint16 versao
@@ -155,10 +158,10 @@ erDiagram
 ## ClickHouse
 | Tabela | Conteúdo | Motor e chave | Retenção |
 |---|---|---|---|
-| `eventos_medicao` | Medições CLIENT e SERVER, com os nomes de coluna oficiais em `snake_case` | `ReplacingMergeTree(recebido_em)`, `ORDER BY (role, server_org_id, toStartOfHour(timestamp), fapi_interaction_id, chave_do_evento)`, partição por dia | [PA08](../07-gerenciamento/perguntas.md#pa08), mínimo de 30 dias |
-| `itens_reporte` | Itens de cada lote, como vão sair | `ReplacingMergeTree`, `ORDER BY (role, toStartOfHour(timestamp), fapi_interaction_id, lote_id, posicao)` | Igual |
-| `lotes_reporte` e `respostas_oficiais` | Cabeçalho do lote e resposta por item | `MergeTree`, por `lote_id` | 13 meses |
-| `resultados_item` | Validação de cada item | `MergeTree`, por dia e validação | 13 meses |
+| `eventos_medicao` | Medições CLIENT e SERVER (`chamada.capturada`), com os nomes oficiais em `snake_case` e os próprios em inglês | `ReplacingMergeTree(received_at)`, `ORDER BY (role, server_org_id, toStartOfHour(timestamp), fapi_interaction_id, event_id)`, partição por dia | 90 dias ([PA08](../07-gerenciamento/perguntas.md#pa08), pendente do jurídico) |
+| `itens_reporte` | Itens de cada lote, como vão sair | `ReplacingMergeTree`, `ORDER BY (role, toStartOfHour(timestamp), fapi_interaction_id, batch_id, posicao)` | Igual |
+| `lotes_reporte` e `respostas_oficiais` | Cabeçalho do lote e resposta por item | `MergeTree`, por `batch_id` | 13 meses |
+| `resultados_item` | Validação de cada item | `MergeTree`, por dia e validação | 90 dias |
 | `resultados_par` | Conciliação e previsão por chave, com versão | `ReplacingMergeTree(versao_janela)` | 13 meses |
 | `janelas` | Situação e versão de cada hora | `ReplacingMergeTree(versao)` | 13 meses |
 | `indicadores_dia` | Agregados diários por organização, endpoint e método | `AggregatingMergeTree` alimentado por MV | 13 meses |

@@ -15,13 +15,13 @@ classDiagram
     contraparte
   }
   class Medicao {
-    fonte
+    producer
     timestamp
     processTimespan
     statusCode
-    desfecho
-    origemDoStatus
-    tentativa
+    outcome
+    statusOrigin
+    attempt
   }
   class ItemDeReporte {
     endpoint
@@ -33,9 +33,9 @@ classDiagram
     previsaoDeAceite
   }
   class LoteDeReporte {
-    loteId
-    envioPrevistoEm
-    enviadoEm
+    batchId
+    scheduledSendAt
+    sentAt
     situacao
   }
   class RespostaOficial {
@@ -139,7 +139,7 @@ stateDiagram-v2
 ```
 
 ### Status oficial de um reporte (referência)
-Como a PCM oficial trata cada item ([F05](../../00-visao-geral/referencias.md#f05)). O PCM prevê o estado final; não o controla.
+Como a PCM oficial trata cada item ([F05](../../00-visao-geral/referencias.md#f05)). O Validador PCM prevê o estado final; não o controla.
 
 ```mermaid
 stateDiagram-v2
