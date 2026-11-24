@@ -37,3 +37,5 @@ sequenceDiagram
   end
   Note over C,CH: Se o insert falha, o offset não avança e o lote é relido
 ```
+
+<!-- svg: 03-design--sequencia--01-recebimento-e-validacao--1.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../../diagramas/03-design--sequencia--01-recebimento-e-validacao--1.svg)</sub>

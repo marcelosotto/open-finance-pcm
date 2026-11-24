@@ -93,6 +93,8 @@ classDiagram
   Resultado --> IdDeValidacao
 ```
 
+<!-- svg: 02-arquitetura--c4--C4-codigo--1.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../../diagramas/02-arquitetura--c4--C4-codigo--1.svg)</sub>
+
 - A mensagem de uma validação de campo usa o formato oficial `<tipo>: <detalhe>` ([F14](../../00-visao-geral/referencias.md#f14)).
 - `ContextoDeRegras` é imutável e montado por versão: reprocessar com outra versão é montar outro contexto ([ADR-005](../../05-adr/ADR-005-regras-versionadas-e-reprocessamento.md)).
 - Nenhuma validação lê o relógio do sistema: só `IRelogio`.
@@ -175,6 +177,8 @@ classDiagram
   EstimadorDeContraparte ..> ReporteEsperado
 ```
 
+<!-- svg: 02-arquitetura--c4--C4-codigo--2.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../../diagramas/02-arquitetura--c4--C4-codigo--2.svg)</sub>
+
 - `Par` é montado por uma consulta no ClickHouse sobre a tabela bruta, agrupando pela chave ([ADR-003](../../05-adr/ADR-003-pareamento-por-janela-e-marca-dagua.md)); o domínio não sabe de onde ele veio.
 - `EstimadorDeContraparte` aplica os riscos de [RN43](../../01-requisitos/regras-de-negocio.md#rn43). A `Confianca` sobe quando o risco tem evidência direta (status de intermediário, identificador repetido) e é baixa quando é só provável (timeout).
 
@@ -225,6 +229,8 @@ classDiagram
   AgrupadorDeOcorrencias ..> Ocorrencia
   Ocorrencia ..> IAlertas : crítica ao abrir
 ```
+
+<!-- svg: 02-arquitetura--c4--C4-codigo--3.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../../diagramas/02-arquitetura--c4--C4-codigo--3.svg)</sub>
 
 - As transições seguem a máquina de estados do [modelo de domínio](../../03-design/classes/modelo-de-dominio.md#ocorrencia). Transição inválida lança erro de domínio; `AceitarRisco` e `MarcarFalsoPositivo` exigem motivo ([RN72](../../01-requisitos/regras-de-negocio.md#rn72)).
 - A evidência guarda até 5 `fapiInteractionId` ([RN70](../../01-requisitos/regras-de-negocio.md#rn70)).

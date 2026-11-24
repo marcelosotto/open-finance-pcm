@@ -33,4 +33,6 @@ sequenceDiagram
   end
 ```
 
+<!-- svg: 03-design--sequencia--03-prazo-de-reporte--1.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../../diagramas/03-design--sequencia--03-prazo-de-reporte--1.svg)</sub>
+
 Sem acesso ao lote antes do envio ([PA25](../../07-gerenciamento/perguntas.md#pa25)), "enviados" só é conhecido em D+1, quando o importador traz o lote. Nesse caso a vigia do corte de D+1 não tem como ver o que falta antes das 08:00; ela mostra a projeção como "sem dado do fornecedor", e a vigia do 7º dia continua valendo.

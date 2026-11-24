@@ -37,6 +37,8 @@ flowchart TB
   api --> mg
 ```
 
+<!-- svg: 02-arquitetura--c4--C2-conteineres--1.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../../diagramas/02-arquitetura--c4--C2-conteineres--1.svg)</sub>
+
 | Contêiner | Por quê |
 |---|---|
 | Importador do fornecedor | Isola a forma de acesso que o fornecedor oferecer ([PA25](../../07-gerenciamento/perguntas.md#pa25)); o resto do Validador PCM só vê os fluxos `reporte.*` |

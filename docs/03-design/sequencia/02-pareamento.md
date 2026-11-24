@@ -31,3 +31,5 @@ sequenceDiagram
   W->>CH: Recalcula só essa chave (versão + 1)
   W->>MG: Encerra a ocorrência antiga como RESOLVIDA_POR_DADO_ATRASADO
 ```
+
+<!-- svg: 03-design--sequencia--02-pareamento--1.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../../diagramas/03-design--sequencia--02-pareamento--1.svg)</sub>
