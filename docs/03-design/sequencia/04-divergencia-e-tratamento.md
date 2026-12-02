@@ -44,3 +44,5 @@ sequenceDiagram
   H->>MG: Resolve, com motivo "matriz atualizada para a release nova"
   MG->>MG: Histórico com autor, data, de, para e motivo
 ```
+
+<!-- svg: 03-design--sequencia--04-divergencia-e-tratamento--1.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../../diagramas/03-design--sequencia--04-divergencia-e-tratamento--1.svg)</sub>

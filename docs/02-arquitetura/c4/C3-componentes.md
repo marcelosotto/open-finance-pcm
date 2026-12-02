@@ -51,6 +51,8 @@ flowchart LR
   w5 -.-> reg
 ```
 
+<!-- svg: 02-arquitetura--c4--C3-componentes--1.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../../diagramas/02-arquitetura--c4--C3-componentes--1.svg)</sub>
+
 | Módulo | Responsabilidade |
 |---|---|
 | Ingestor | Contrato, autenticação e cota por produtor, recusa de corpo e de documento em claro, publicação no log |

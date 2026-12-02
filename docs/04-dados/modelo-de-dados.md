@@ -163,6 +163,8 @@ erDiagram
   }
 ```
 
+<!-- svg: 04-dados--modelo-de-dados--1.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../diagramas/04-dados--modelo-de-dados--1.svg)</sub>
+
 ## ClickHouse
 | Tabela | Conteúdo | Motor e chave | Retenção |
 |---|---|---|---|

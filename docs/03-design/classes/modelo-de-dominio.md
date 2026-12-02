@@ -103,6 +103,8 @@ classDiagram
   Indicador "*" --> "0..1" Participante
 ```
 
+<!-- svg: 03-design--classes--modelo-de-dominio--1.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../../diagramas/03-design--classes--modelo-de-dominio--1.svg)</sub>
+
 **Chamada** é identificada por `fapiInteractionId` + papel. Ela existe a partir do primeiro evento que chega: uma medição sem reporte, ou um reporte sem medição, já é uma chamada. Uma chamada com mais de uma medição ou mais de um item de reporte é um sinal de identificador repetido ou de duplicidade ([VAL-42](../../01-requisitos/catalogo-de-validacoes.md#val42), [VAL-53](../../01-requisitos/catalogo-de-validacoes.md#val53)).
 
 ## Máquinas de estados
@@ -116,6 +118,8 @@ stateDiagram-v2
   REABERTA --> FECHADA : recalculadas as chaves afetadas (versão + 1)
 ```
 
+<!-- svg: 03-design--classes--modelo-de-dominio--2.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../../diagramas/03-design--classes--modelo-de-dominio--2.svg)</sub>
+
 ### Lote de reporte
 ```mermaid
 stateDiagram-v2
@@ -124,6 +128,8 @@ stateDiagram-v2
   VALIDADO --> RESPONDIDO : reporte.resposta
   RESPONDIDO --> [*]
 ```
+
+<!-- svg: 03-design--classes--modelo-de-dominio--3.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../../diagramas/03-design--classes--modelo-de-dominio--3.svg)</sub>
 
 ### <a id="ocorrencia"></a>Ocorrência
 ```mermaid
@@ -139,6 +145,8 @@ stateDiagram-v2
   EM_TRATAMENTO --> SUPERADA_POR_NOVA_VERSAO : sistema
   RESOLVIDA --> ABERTA : a falha volta
 ```
+
+<!-- svg: 03-design--classes--modelo-de-dominio--4.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../../diagramas/03-design--classes--modelo-de-dominio--4.svg)</sub>
 
 ### Status oficial de um reporte (referência)
 Como a PCM oficial trata cada item ([F05](../../00-visao-geral/referencias.md#f05)). O Validador PCM prevê o estado final; não o controla.
@@ -159,3 +167,5 @@ stateDiagram-v2
   SINGLE --> [*]
   DISCARDED --> [*]
 ```
+
+<!-- svg: 03-design--classes--modelo-de-dominio--5.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../../diagramas/03-design--classes--modelo-de-dominio--5.svg)</sub>

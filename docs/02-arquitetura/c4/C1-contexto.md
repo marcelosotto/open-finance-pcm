@@ -35,6 +35,8 @@ flowchart TB
   pcm --> obs
 ```
 
+<!-- svg: 02-arquitetura--c4--C1-contexto--1.svg --><sub>🔍 [Abrir o diagrama em tela cheia (SVG, com zoom)](../../diagramas/02-arquitetura--c4--C1-contexto--1.svg)</sub>
+
 O Validador PCM **não fala** com a PCM oficial: o caminho oficial é o do fornecedor de Open Finance ([PR03](../../00-visao-geral/premissas.md#pr03)). Ele confere o que o fornecedor reporta contra a medição da própria instituição, como auditoria independente ([PR09](../../00-visao-geral/premissas.md#pr09)). A leitura do status oficial fica para uma versão futura ([RN47](../../01-requisitos/regras-de-negocio.md#rn47)).
 
 A biblioteca de medição é um jeito só de medir nos dois papéis, fora do caminho da chamada ([PA19](../../07-gerenciamento/perguntas.md#pa19)). O Validador MQD aparece só para mostrar que ele tem um ingestor separado ([ADR-002](../../05-adr/ADR-002-ingestao-por-endpoint-e-log-duravel.md)).
