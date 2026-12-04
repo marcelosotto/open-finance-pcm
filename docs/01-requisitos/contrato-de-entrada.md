@@ -78,7 +78,7 @@ Seguem a estrutura e os nomes do reporte oficial ([F01](../00-visao-geral/refere
 
 | Propriedade | Tipo | Descrição | Usado em |
 |---|---|---|---|
-| `errorCodes` | Texto | `errors[0].code` do corpo de um 4xx ou 5xx, extraído pela biblioteca; o corpo não sai dela | [VAL-22](catalogo-de-validacoes.md#val22) |
+| `errorCodes` | Lista de textos, como no reporte oficial (um texto solto também é aceito) | `errors[0].code` do corpo de um 4xx ou 5xx, extraído pela biblioteca; o corpo não sai dela. No zoom do desempenho, a lista aparece com os códigos separados por vírgula | [VAL-22](catalogo-de-validacoes.md#val22) |
 | `consentId` | Texto (URN) | Consentimento da chamada | [RN19](regras-de-negocio.md#rn19), pareamento |
 | `grantType` | Texto | Em `/token` | [VAL-23](catalogo-de-validacoes.md#val23) |
 | `personType` | `PF` ou `PJ` | Quando conhecido | [RN19](regras-de-negocio.md#rn19) |

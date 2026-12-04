@@ -25,6 +25,7 @@ public static class RotasDaApi
         api.MapGet("/participantes", ListarParticipantes);
         api.MapGet("/participantes/{organisationId}", ObterParticipante);
         api.MapPost("/chamadas/consultas", ConsultarChamadas);
+        Desempenho.RotasDoDesempenho.Mapear(api);
         api.Map("/{**resto}", (HttpContext contexto) =>
             Problemas.Criar(contexto, StatusCodes.Status501NotImplemented, "nao-implementado", "Rota prevista no contrato, ainda não implementada"));
     }

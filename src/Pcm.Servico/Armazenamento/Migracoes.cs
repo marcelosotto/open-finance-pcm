@@ -11,6 +11,7 @@ namespace Pcm.Servico.Armazenamento;
 public static class Migracoes
 {
     public const string TabelaDeMedicoes = "eventos_medicao";
+    public const string TabelaDoDesempenho = "desempenho_dia";
 
     public static IReadOnlyList<string> Todas(string banco, int retencaoEmDias) =>
     [
@@ -65,6 +66,36 @@ public static class Migracoes
             ORDER BY (role, server_org_id, toStartOfHour(timestamp), fapi_interaction_id, event_id)
             TTL toDateTime(timestamp) + INTERVAL {retencaoEmDias} DAY
             """),
+        $"""
+            CREATE TABLE IF NOT EXISTS {banco}.{TabelaDoDesempenho}
+            (
+                nivel LowCardinality(String),
+                dia Date,
+                server_org_id UUID,
+                endpoint String,
+                http_method LowCardinality(String),
+                versao LowCardinality(String),
+                frequency_class LowCardinality(String),
+                chamadas UInt64,
+                sucessos UInt64,
+                erros UInt64,
+                recusas UInt64,
+                excluidas UInt64,
+                limite_429 UInt64,
+                limite_423 UInt64,
+                limite_529 UInt64,
+                status_202 UInt64,
+                minutos_com_valor UInt32,
+                disponibilidade Nullable(Float64),
+                p95 Nullable(UInt32),
+                chamadas_p95 UInt64,
+                calculado_em DateTime64(3, 'UTC')
+            )
+            ENGINE = ReplacingMergeTree(calculado_em)
+            PARTITION BY toYYYYMM(dia)
+            ORDER BY (nivel, server_org_id, dia, endpoint, http_method, versao)
+            TTL dia + INTERVAL 13 MONTH
+            """,
     ];
 
     public static async Task Aplicar(ClienteClickHouse cliente, OpcoesDoClickHouse opcoes, CancellationToken cancelamento)

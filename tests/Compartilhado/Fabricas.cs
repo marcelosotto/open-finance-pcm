@@ -75,16 +75,23 @@ internal sealed class LeituraFixa : ILeituraDeChamadas
     public Task<PaginaDeChamadas> Consultar(CriterioDaConsulta criterio, CancellationToken cancelamento)
     {
         Ultimo = criterio;
-        return Task.FromResult(LeituraNoClickHouse.Pagina(Linhas, criterio.Limite));
+        IReadOnlyList<JsonObject> linhas = criterio.Tipo == TipoDeCriterio.FapiInteractionId
+            ? [.. Linhas.Where(l => l["fapi_interaction_id"]!.GetValue<string>() == criterio.Valores[0])]
+            : Linhas;
+        return Task.FromResult(LeituraNoClickHouse.Pagina(linhas, criterio.Limite));
     }
 }
 
 /// <summary>O host com os papéis pedidos, sem tarefas de fundo e com os adaptadores em memória.</summary>
-internal sealed class FabricaDoPcm(string papeis, IReadOnlyDictionary<string, string>? configuracao = null) : WebApplicationFactory<Pcm.Host.MarcaDoHost>
+internal sealed class FabricaDoPcm(string papeis, IReadOnlyDictionary<string, string>? configuracao = null, DateTimeOffset? agora = null) : WebApplicationFactory<Pcm.Host.MarcaDoHost>
 {
     public LogEmMemoria Log { get; } = new();
 
     public LeituraFixa Leitura { get; } = new();
+
+    public DesempenhoEmMemoria Desempenho { get; } = new();
+
+    public Microsoft.Extensions.Time.Testing.FakeTimeProvider Relogio { get; } = new(agora ?? EventosDeTeste.Agora);
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -104,6 +111,8 @@ internal sealed class FabricaDoPcm(string papeis, IReadOnlyDictionary<string, st
             s.RemoveAll<IHostedService>();
             s.AddSingleton<ILogDeEventos>(Log);
             s.AddSingleton<ILeituraDeChamadas>(Leitura);
+            s.AddSingleton<Pcm.Servico.Desempenho.ILeituraDoDesempenho>(Desempenho);
+            s.AddSingleton<TimeProvider>(Relogio);
             s.AddSingleton<IAtrasoDoConsumidor>(new AtrasoFixo());
         });
     }

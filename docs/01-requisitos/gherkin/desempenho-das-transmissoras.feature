@@ -112,7 +112,7 @@ Funcionalidade: Desempenho das transmissoras
   # RN57
   Cenário: Erro com início, fim e se ainda acontece
     Dado que o Banco Alfa respondeu 503 com errorCodes "SERVICE_UNAVAILABLE" entre 10:00 e 10:40 de hoje
-    E agora são 10:45
+    E agora são 10:55
     Quando os erros da última hora do Banco Alfa são consultados
     Então o erro 503 "SERVICE_UNAVAILABLE" deve vir com primeira ocorrência 10:00 e última 10:40
     E não deve estar "ainda acontecendo"

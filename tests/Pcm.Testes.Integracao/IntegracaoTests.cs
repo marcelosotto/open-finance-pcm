@@ -104,10 +104,23 @@ public sealed class IngestaoPontaAPontaTests(Infraestrutura infra)
         return atual;
     }
 
-    private static async Task<HttpResponseMessage> Enviar(HttpClient cliente, JsonArray lote)
+    private static Task<HttpResponseMessage> Enviar(HttpClient cliente, JsonArray lote) => EnviarComoOColetor(cliente, lote.ToJsonString());
+
+    /// <summary>Envia como o Coletor: em 503 (o log ainda subindo o tópico), reenvia o lote inteiro (contrato de entrada).</summary>
+    internal static async Task<HttpResponseMessage> EnviarComoOColetor(HttpClient cliente, string json)
     {
-        using var pedido = EventosDeTeste.Envio(lote.ToJsonString());
-        return await cliente.SendAsync(pedido, Cancelamento);
+        for (var tentativa = 1; ; tentativa++)
+        {
+            using var pedido = EventosDeTeste.Envio(json);
+            var resposta = await cliente.SendAsync(pedido, Cancelamento);
+            if (resposta.StatusCode != HttpStatusCode.ServiceUnavailable || tentativa == 10)
+            {
+                return resposta;
+            }
+
+            resposta.Dispose();
+            await Task.Delay(1000, Cancelamento);
+        }
     }
 
     [Fact]

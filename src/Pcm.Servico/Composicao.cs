@@ -59,11 +59,14 @@ public static class Composicao
             servicos.AddHostedService<ConsumidorDeMedicoes>();
             servicos.AddHttpClient<SincronizadorDoColetor>(c => c.Timeout = TimeSpan.FromSeconds(10));
             servicos.AddHostedService(sp => sp.GetRequiredService<SincronizadorDoColetor>());
+            servicos.AddSingleton<Desempenho.CalculoDoDesempenho>();
+            servicos.AddHostedService(sp => sp.GetRequiredService<Desempenho.CalculoDoDesempenho>());
         }
 
         if (opcoes.Tem("api"))
         {
             servicos.TryAddSingleton<ILeituraDeChamadas, LeituraNoClickHouse>();
+            servicos.TryAddSingleton<Desempenho.ILeituraDoDesempenho, Desempenho.LeituraDoDesempenhoNoClickHouse>();
             servicos.TryAddSingleton<IAtrasoDoConsumidor, AtrasoNoKafka>();
             servicos.AddHostedService<MedicaoDoAtraso>();
         }

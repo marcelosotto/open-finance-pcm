@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Validador PCM — API de consulta e configuração
-  version: 0.2.0
+  version: 0.3.0
   summary: API do Validador PCM para o BFF do back-office da plataforma.
   description: |
     Só o BFF chama esta API, por mTLS interno ou token de serviço (PA31).
@@ -20,6 +20,7 @@ security:
 tags:
   - name: chamadas
   - name: paineis
+  - name: desempenho
   - name: ocorrencias
   - name: configuracao
   - name: operacao
@@ -74,7 +75,7 @@ paths:
   /api/v1/chamadas/{fapiInteractionId}:
     get:
       tags: [chamadas]
-      summary: Investigação de uma chamada (P-03)
+      summary: 'Investigação de uma chamada (P-03); por enquanto, só as medições dos últimos 90 dias (spec 002)'
       parameters:
         - $ref: '#/components/parameters/CorrelationId'
         - $ref: '#/components/parameters/Usuario'
@@ -90,6 +91,141 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Investigacao' }
         '404': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/desempenho/transmissoras:
+    get:
+      tags: [desempenho]
+      summary: 'Transmissoras do mês (UI10, RN48 a RN55)'
+      x-classe: agregado
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - { name: mes, in: query, required: false, schema: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }, description: 'AAAA-MM; padrão, o mês corrente (UTC)' }
+      responses:
+        '200':
+          description: Pela medição da instituição (RN49)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DesempenhoTransmissoras' }
+        '422': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/desempenho/endpoints:
+    get:
+      tags: [desempenho]
+      summary: 'Endpoints de uma transmissora no mês (UI11, RN54)'
+      x-classe: agregado
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - { name: mes, in: query, required: false, schema: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }, description: 'AAAA-MM; padrão, o mês corrente (UTC)' }
+        - { name: transmissora, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Pela medição da instituição (RN49)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DesempenhoEndpoints' }
+        '422': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/desempenho/dias:
+    get:
+      tags: [desempenho]
+      summary: 'Dias de um endpoint (UI12, RN51 a RN54)'
+      x-classe: agregado
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - { name: mes, in: query, required: false, schema: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }, description: 'AAAA-MM; padrão, o mês corrente (UTC)' }
+        - { name: transmissora, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: endpoint, in: query, required: true, schema: { type: string }, description: 'Template; vazio é o endpoint desconhecido' }
+        - { name: metodo, in: query, required: true, schema: { type: string } }
+        - { name: versao, in: query, required: true, schema: { type: string }, description: 'Major, como v2' }
+      responses:
+        '200':
+          description: Pela medição da instituição (RN49)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DesempenhoDias' }
+        '422': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/desempenho/horas:
+    get:
+      tags: [desempenho]
+      summary: 'Horas de um dia de um endpoint (UI12)'
+      x-classe: agregado
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - { name: dia, in: query, required: true, schema: { type: string, format: date } }
+        - { name: transmissora, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: endpoint, in: query, required: true, schema: { type: string }, description: 'Template; vazio é o endpoint desconhecido' }
+        - { name: metodo, in: query, required: true, schema: { type: string } }
+        - { name: versao, in: query, required: true, schema: { type: string }, description: 'Major, como v2' }
+      responses:
+        '200':
+          description: Pela medição da instituição (RN49)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DesempenhoHoras' }
+        '422': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/desempenho/erros:
+    get:
+      tags: [desempenho]
+      summary: 'Erros, recusas e limites agrupados (RN55, RN57)'
+      x-classe: agregado
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - { name: de, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: ate, in: query, required: true, schema: { type: string, format: date-time }, description: 'Até 90 dias depois de de' }
+        - { name: transmissora, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: endpoint, in: query, required: false, schema: { type: string } }
+        - { name: metodo, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: Pela medição da instituição (RN49)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DesempenhoErros' }
+        '422': { $ref: '#/components/responses/Problema' }
+        default: { $ref: '#/components/responses/Problema' }
+
+  /api/v1/desempenho/evidencias:
+    get:
+      tags: [desempenho]
+      summary: 'Até 5 chamadas de exemplo (RN58); exatamente um entre statusCode, errorCode, outcome e lentas=true'
+      x-classe: tecnico
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/Usuario'
+        - $ref: '#/components/parameters/Perfil'
+        - { name: dia, in: query, required: true, schema: { type: string, format: date } }
+        - { name: transmissora, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: endpoint, in: query, required: true, schema: { type: string }, description: 'Template; vazio é o endpoint desconhecido' }
+        - { name: metodo, in: query, required: true, schema: { type: string } }
+        - { name: versao, in: query, required: true, schema: { type: string }, description: 'Major, como v2' }
+        - { name: statusCode, in: query, required: false, schema: { type: integer } }
+        - { name: errorCode, in: query, required: false, schema: { type: string } }
+        - { name: outcome, in: query, required: false, schema: { type: string } }
+        - { name: lentas, in: query, required: false, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Pela medição da instituição (RN49)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DesempenhoEvidencias' }
+        '422': { $ref: '#/components/responses/Problema' }
         default: { $ref: '#/components/responses/Problema' }
 
   /api/v1/indicadores:
@@ -638,6 +774,155 @@ components:
         ETag: { $ref: '#/components/headers/ETag' }
 
   schemas:
+    Limites:
+      type: object
+      properties:
+        '429': { type: integer }
+        '423': { type: integer }
+        '529': { type: integer }
+        '202': { type: integer }
+    BaseDaMedicao:
+      type: string
+      const: medicao-da-instituicao
+      description: 'Todo número é pela medição da instituição, a parte dela no número oficial (RN49).'
+    SituacaoDoTempo:
+      type: string
+      enum: [conforme, dentro-da-tolerancia, nao-conforme, sem-sla, sem-chamada]
+    DesempenhoTransmissoras:
+      type: object
+      properties:
+        base: { $ref: '#/components/schemas/BaseDaMedicao' }
+        mes: { type: string }
+        situacao: { type: string, enum: [provisorio, fechado] }
+        itens:
+          type: array
+          items:
+            type: object
+            properties:
+              organisationId: { type: string, format: uuid }
+              chamadas: { type: integer }
+              conformes: { type: integer }
+              dentroDaTolerancia: { type: integer, description: 'Endpoints em risco no mês aberto (VAL-66).' }
+              naoConformes: { type: integer }
+              disponibilidadeDoMes: { type: [number, 'null'] }
+              disponibilidadeLonga: { type: [number, 'null'] }
+              situacaoDaDisponibilidadeLonga: { type: [string, 'null'], enum: [conforme, nao-conforme, null] }
+              validacoes: { type: array, items: { type: string } }
+              piorP95:
+                type: [object, 'null']
+                properties:
+                  p95: { type: integer }
+                  sla: { type: integer }
+                  endpoint: { type: string }
+                  httpMethod: { type: string }
+                  versao: { type: string }
+              limites: { $ref: '#/components/schemas/Limites' }
+    DesempenhoEndpoints:
+      type: object
+      properties:
+        base: { $ref: '#/components/schemas/BaseDaMedicao' }
+        mes: { type: string }
+        situacao: { type: string, enum: [provisorio, fechado] }
+        organisationId: { type: string, format: uuid }
+        itens:
+          type: array
+          items:
+            type: object
+            properties:
+              endpoint: { type: string }
+              httpMethod: { type: string }
+              versao: { type: string }
+              frequencyClass: { type: string }
+              sla: { type: [integer, 'null'] }
+              chamadas: { type: integer }
+              disponibilidade: { type: [number, 'null'] }
+              p95DoPiorDia: { type: [integer, 'null'] }
+              situacaoDoMes: { type: string, enum: [conforme, em-risco, nao-conforme] }
+              emRisco: { type: boolean }
+              validacoes: { type: array, items: { type: string } }
+              dias:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    dia: { type: string, format: date }
+                    situacaoDoTempo: { $ref: '#/components/schemas/SituacaoDoTempo' }
+              limites: { $ref: '#/components/schemas/Limites' }
+    DesempenhoDias:
+      type: object
+      properties:
+        base: { $ref: '#/components/schemas/BaseDaMedicao' }
+        mes: { type: string }
+        itens:
+          type: array
+          items:
+            type: object
+            properties:
+              dia: { type: string, format: date }
+              situacao: { type: string, enum: [provisorio, fechado] }
+              chamadas: { type: integer }
+              chamadasDoP95: { type: integer }
+              p95: { type: [integer, 'null'] }
+              sla: { type: [integer, 'null'] }
+              situacaoDoTempo: { $ref: '#/components/schemas/SituacaoDoTempo' }
+              disponibilidade: { type: [number, 'null'] }
+              situacaoDaDisponibilidade: { type: [string, 'null'], enum: [conforme, nao-conforme, null] }
+              sucessos: { type: integer }
+              erros: { type: integer }
+              recusas: { type: integer }
+              limites: { $ref: '#/components/schemas/Limites' }
+              validacoes: { type: array, items: { type: string } }
+    DesempenhoHoras:
+      type: object
+      properties:
+        base: { $ref: '#/components/schemas/BaseDaMedicao' }
+        dia: { type: string, format: date }
+        itens:
+          type: array
+          maxItems: 24
+          items:
+            type: object
+            properties:
+              hora: { type: integer }
+              chamadas: { type: integer }
+              erros: { type: integer }
+              disponibilidade: { type: [number, 'null'] }
+              p95: { type: [integer, 'null'] }
+              limites: { $ref: '#/components/schemas/Limites' }
+    DesempenhoErros:
+      type: object
+      properties:
+        base: { $ref: '#/components/schemas/BaseDaMedicao' }
+        itens:
+          type: array
+          items:
+            type: object
+            properties:
+              tipo: { type: string, enum: [erro, limite, recusa] }
+              statusCode: { type: [integer, 'null'] }
+              errorCode: { type: [string, 'null'] }
+              outcome: { type: string }
+              ocorrencias: { type: integer }
+              primeiraEm: { type: string, format: date-time }
+              ultimaEm: { type: string, format: date-time }
+              aindaAcontecendo: { type: boolean, description: 'Ocorrência nos últimos 10 minutos (RN57).' }
+    DesempenhoEvidencias:
+      type: object
+      properties:
+        base: { $ref: '#/components/schemas/BaseDaMedicao' }
+        itens:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            properties:
+              fapiInteractionId: { type: string, format: uuid }
+              timestamp: { type: string, format: date-time }
+              statusCode: { type: [integer, 'null'] }
+              outcome: { type: string }
+              processTimespan: { type: integer }
+              attempt: { type: integer }
+              correlationId: { type: [string, 'null'] }
     Role: { type: string, enum: [CLIENT, SERVER] }
     Severidade: { type: string, enum: [baixa, media, alta, critica] }
     Nivel: { type: string, enum: [informativo, amarelo, vermelho] }
@@ -767,6 +1052,8 @@ components:
     Investigacao:
       type: object
       properties:
+        fapiInteractionId: { type: string, format: uuid }
+        medicoes: { type: array, items: { $ref: '#/components/schemas/Medicao' }, description: 'Todas as tentativas medidas nos últimos 90 dias.' }
         fapiInteractionId: { type: string, format: uuid }
         medicoes: { type: array, items: { $ref: '#/components/schemas/Medicao' } }
         itensDoLote: { type: array, items: { $ref: '#/components/schemas/ItemDoLote' } }

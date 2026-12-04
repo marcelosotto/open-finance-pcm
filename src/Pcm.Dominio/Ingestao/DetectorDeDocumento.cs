@@ -40,27 +40,27 @@ public static partial class DetectorDeDocumento
 
     private static int Digito(string numero, int quantidade, int pesoInicial)
     {
-        var soma = 0;
+        var acumulado = 0;
         for (var i = 0; i < quantidade; i++)
         {
-            soma += (numero[i] - '0') * (pesoInicial - i);
+            acumulado += (numero[i] - '0') * (pesoInicial - i);
         }
 
-        var resto = soma * 10 % 11;
+        var resto = acumulado * 10 % 11;
         return resto == 10 ? 0 : resto;
     }
 
     private static int DigitoCnpj(string numero, int quantidade)
     {
-        var soma = 0;
+        var acumulado = 0;
         var peso = quantidade - 7;
         for (var i = 0; i < quantidade; i++)
         {
-            soma += (numero[i] - '0') * peso;
+            acumulado += (numero[i] - '0') * peso;
             peso = peso == 2 ? 9 : peso - 1;
         }
 
-        var resto = soma % 11;
+        var resto = acumulado % 11;
         return resto < 2 ? 0 : 11 - resto;
     }
 
