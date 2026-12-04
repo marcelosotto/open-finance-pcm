@@ -101,14 +101,16 @@ Funcionalidade: Receber eventos dos produtores
     Então todos devem receber 202
     E o atraso do consumidor deve aparecer na observabilidade
 
-  # ADR-002, PA25
+  # ADR-002, PA25 (spec da conciliação)
+  @pendente-pa25
   Cenário: Lote do fornecedor entra pelo importador
     Dado um arquivo de exemplo com o lote que o fornecedor de Open Finance enviou à PCM oficial
     Quando o importador do fornecedor lê o arquivo
     Então o ingestor deve receber um evento "reporte.lote" com o batchId do arquivo
     E os itens devem ficar exatamente como o fornecedor enviou
 
-  # Contrato de entrada
+  # Contrato de entrada, PA25 (o lado do reporte entra na spec da conciliação)
+  @pendente-pa25
   Cenário: Eventos chegam fora de ordem
     Dado que o reporte de uma chamada chega antes da medição dela
     Quando a medição chega 3 horas depois

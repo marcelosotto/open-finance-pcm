@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Validador PCM — API de consulta e configuração
-  version: 0.1.0
+  version: 0.2.0
   summary: API do Validador PCM para o BFF do back-office da plataforma.
   description: |
     Só o BFF chama esta API, por mTLS interno ou token de serviço (PA31).
@@ -725,6 +725,15 @@ components:
           type: object
           description: Como chegou, com consentId, errorCodes e demais propriedades oficiais.
           additionalProperties: true
+        clientSSId: { type: [string, 'null'], format: uuid }
+        endpointUriPrefix: { type: [string, 'null'] }
+        path: { type: string, description: Caminho chamado, sem query string. }
+        unknownEndpoint: { type: boolean }
+        responseBytes: { type: integer }
+        correlationId: { type: [string, 'null'] }
+        documentHashPrefixo: { type: [string, 'null'], description: Só os 8 primeiros caracteres do pseudônimo (T-08). }
+        accountHashPrefixo: { type: [string, 'null'], description: Só os 8 primeiros caracteres do pseudônimo (T-08). }
+        hmacKeyVersion: { type: [string, 'null'] }
 
     ItemDoLote:
       type: object

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- O Reqnroll usa a cultura pt do .feature. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Pcm.Dominio\Pcm.Dominio.csproj" />
+    <ProjectReference Include="..\..\src\Pcm.Servico\Pcm.Servico.csproj" />
+    <ProjectReference Include="..\..\src\Pcm.Host\Pcm.Host.csproj" />
+    <ProjectReference Include="..\..\tools\Pcm.Ferramentas\Pcm.Ferramentas.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Reqnroll.xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../docs/01-requisitos/gherkin/recebimento-de-eventos.feature" Link="Funcionalidades/recebimento-de-eventos.feature" />
+    <None Include="reqnroll.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Compartilhado/*.cs" Link="Compartilhado/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

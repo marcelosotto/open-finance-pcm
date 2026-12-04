@@ -18,7 +18,7 @@ Envie um lote de exemplo:
 ```bash
 gzip -c tests/Compartilhado/exemplos/lote-banco-alfa.json | curl -s -X POST \
   -H 'Authorization: Bearer token-de-servico-local' -H 'Content-Encoding: gzip' -H 'Content-Type: application/json' \
-  --data-binary @- http://127.0.0.1:18080/ingestao/v1/chamada.capturada
+  --data-binary @- http://127.0.0.1:18100/ingestao/v1/chamada.capturada
 ```
 
 Esperado: `202 {"rejected":[]}`.
@@ -27,7 +27,7 @@ Depois, consulte por `consentId`:
 ```bash
 curl -s -H 'Authorization: Bearer token-de-servico-local' -H 'Content-Type: application/json' \
   -d '{"consentId":"urn:bancoalfa:C1DD33123","de":"2026-12-01T00:00:00.000Z","ate":"2026-12-08T00:00:00.000Z"}' \
-  http://127.0.0.1:18085/api/v1/chamadas/consultas
+  http://127.0.0.1:18105/api/v1/chamadas/consultas
 ```
 
 Esperado: os eventos do lote, com só o prefixo dos hashes.

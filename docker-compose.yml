@@ -1,0 +1,108 @@
+# O Validador PCM sozinho, 100% local (RNF11): ingestor, worker e API da mesma imagem, com Redpanda, ClickHouse e
+# MongoDB próprios. O token é o fictício do local. O broker não tem porta publicada: ninguém fala com ele (PR04).
+#
+#   docker compose up -d --build
+#   curl -s -H 'Authorization: Bearer token-de-servico-local' http://127.0.0.1:18105/api/v1/participantes
+#
+# Para ter tráfego do Simulador e do Coletor, use o compose do back-office, perfil coletor (quickstart da spec 001).
+name: validador-pcm
+
+x-pcm-ambiente: &pcm-ambiente
+  Pcm__Papeis: ingestor
+  Pcm__TokenDeServico: token-de-servico-local
+  Pcm__Ambiente: local
+  Pcm__Kafka__Servidores: redpanda:9092
+  Pcm__ClickHouse__Url: http://clickhouse:8123/
+  Pcm__ClickHouse__Usuario: pcm
+  Pcm__ClickHouse__Senha: pcm-local
+  Pcm__ClickHouse__Banco: pcm
+  Pcm__Mongo__Conexao: mongodb://mongo:27017
+  Pcm__Participantes__InstituicaoPropria__OrganisationId: aaaaaaaa-0000-4000-8000-00000000000a
+
+services:
+  redpanda:
+    image: redpandadata/redpanda:v25.2.9
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --kafka-addr=internal://0.0.0.0:9092
+      - --advertise-kafka-addr=internal://redpanda:9092
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "health", "--exit-when-healthy"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    mem_limit: 2g
+    environment:
+      CLICKHOUSE_USER: pcm
+      CLICKHOUSE_PASSWORD: pcm-local
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "127.0.0.1:18126:8123" # para abrir o banco pcm num cliente da máquina
+    volumes:
+      - dados-clickhouse:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "--user", "pcm", "--password", "pcm-local", "--query", "SELECT 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mongo:
+    image: mongo:8.0
+    command: ["--wiredTigerCacheSizeGB", "0.5"]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ingestor:
+    build: .
+    image: open-finance-pcm:local
+    environment: *pcm-ambiente
+    ports:
+      - "127.0.0.1:18100:8080" # POST /ingestao/v1/chamada.capturada
+    mem_limit: 512m
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "dotnet", "Pcm.Host.dll", "--verificar", "http://localhost:8080/saude/vivo"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  worker:
+    image: open-finance-pcm:local
+    environment:
+      <<: *pcm-ambiente
+      Pcm__Papeis: worker
+    mem_limit: 512m
+    depends_on:
+      ingestor:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+
+  api:
+    image: open-finance-pcm:local
+    environment:
+      <<: *pcm-ambiente
+      Pcm__Papeis: api
+    ports:
+      - "127.0.0.1:18105:8080"
+    mem_limit: 512m
+    depends_on:
+      worker:
+        condition: service_started
+
+volumes:
+  dados-clickhouse:
