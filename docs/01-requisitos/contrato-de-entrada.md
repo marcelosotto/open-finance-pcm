@@ -21,7 +21,7 @@ O fornecedor pode dar acesso por API, export ou webhook. O **importador** do Val
 - `POST /ingestao/v1/{fluxo}`, com um array JSON de eventos comprimido com gzip, até 5.000 eventos ou 5 MB. O protocolo é HTTP; gRPC fica como evolução se o teste de carga pedir ([PA14](../07-gerenciamento/perguntas.md#pa14)).
 - Autenticação por produtor (mTLS interno ou token de serviço). Cada produtor só escreve nos fluxos dele.
 - Respostas:
-  - `202` quando o lote está gravado no log, com o corpo `{"rejected":[{"index":2,"reason":"..."}]}`: a lista vazia quando tudo entrou, ou as posições recusadas por violar o contrato (**aceite parcial**: os demais eventos entram). É o mesmo formato do Validador MQD e o que o Coletor espera (decisão D19 do contrato de envio dele);
+  - `202` quando o lote está gravado no log, com o corpo `{"rejected":[{"index":2,"reason":"..."}]}`: a lista vazia quando tudo entrou, ou as posições recusadas por violar o contrato, **contadas a partir de 0** (**aceite parcial**: os demais eventos entram). É o mesmo formato do Validador MQD e o que o Coletor espera (decisão D19 do contrato de envio dele);
   - `400` quando o lote inteiro é inválido (não é um array JSON, gzip corrompido);
   - `401` sem a credencial do produtor;
   - `413` acima do limite;

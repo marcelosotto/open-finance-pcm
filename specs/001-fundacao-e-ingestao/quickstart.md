@@ -50,3 +50,10 @@ docker compose stop worker
 Envie 10 lotes: todos recebem `202`, e `pcm.consumidor.atraso` sobe.
 
 Depois, `docker compose start worker`: os eventos aparecem na consulta.
+
+## 5. Medição no ambiente local (T049)
+Medido em 04/12/2026 no ambiente local do back-office, perfil leve, de um contêiner na rede `open-finance-local`:
+- `POST /ingestao/v1/chamada.capturada` com lotes de 100 eventos, 300 envios: p50 14 ms, p95 26 ms, **p99 35 ms** (meta RNF02: 50 ms).
+- `POST /api/v1/chamadas/consultas` por `consentId` numa janela de 89 dias, 100 consultas: p50 16 ms, **p95 30 ms** (meta RNF13: 1 s), com poucos milhares de linhas.
+
+O volume de produção ainda não foi testado: o teste de carga com k6 espera a PA28.
