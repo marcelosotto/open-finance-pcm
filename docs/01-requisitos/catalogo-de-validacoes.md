@@ -82,3 +82,8 @@ Todas são estimativas ([RN42](regras-de-negocio.md#rn42)); o resultado diz o st
 | <a id="val62"></a>VAL-62 | Percentual de pareamento estimado abaixo de 95% | [RN45](regras-de-negocio.md#rn45), [RN46](regras-de-negocio.md#rn46) |
 | <a id="val63"></a>VAL-63 | UNPAIRED previstos acima de 5% ou UNPAIRED + PAIRED_INCONSISTENT acima de 1% das chamadas de uma API | [RN46](regras-de-negocio.md#rn46) |
 | <a id="val64"></a>VAL-64 | p95 diário do papel SERVER acima do SLA da classe | [RN62](regras-de-negocio.md#rn62) |
+| <a id="val65"></a>VAL-65 | Dia não conforme no tempo de resposta de uma transmissora: P95 acima do SLA × 1,2 | [RN53](regras-de-negocio.md#rn53), [RN54](regras-de-negocio.md#rn54) |
+| <a id="val66"></a>VAL-66 | Mês em risco no tempo de resposta: os dias dentro da tolerância já passam de 10% dos dias com chamadas | [RN54](regras-de-negocio.md#rn54) |
+| <a id="val67"></a>VAL-67 | Disponibilidade diária de uma transmissora abaixo de 95% | [RN51](regras-de-negocio.md#rn51), [RN52](regras-de-negocio.md#rn52) |
+| <a id="val68"></a>VAL-68 | Disponibilidade longa (90 dias) de uma transmissora abaixo de 99,5% | [RN52](regras-de-negocio.md#rn52) |
+| <a id="val69"></a>VAL-69 | Limites recebidos (429, 423 ou 529) de uma transmissora acima da meta interna no dia | [RN55](regras-de-negocio.md#rn55) |

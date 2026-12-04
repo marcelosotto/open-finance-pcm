@@ -6,7 +6,7 @@
 Relacionados: [API](../02-arquitetura/api.md) · [contrato OpenAPI](../../openapi/validador-pcm.yaml) · [ADR-004](ADR-004-pseudonimizacao-do-documento.md) · [ADR-005](ADR-005-regras-versionadas-e-reprocessamento.md)
 
 ## Contexto
-As telas do Validador PCM ficam no portal interno da instituição, no back-office da plataforma ([PA10](../07-gerenciamento/perguntas.md#pa10)). O back-office tem um BFF único na frente da API de cada módulo e três perfis: atendimento, configuração e engenharia. Ele pediu a cada módulo uma API com regras comuns e, ao Validador PCM, rotas de consulta, painéis, configuração e operação ([API](../02-arquitetura/api.md)).
+As telas do Validador PCM ficam no portal interno da instituição, no back-office da plataforma ([PA10](../07-gerenciamento/perguntas.md#pa10)). O back-office tem um BFF único na frente da API de cada módulo e dois perfis: atendimento e engenharia. Ele pediu a cada módulo uma API com regras comuns e, ao Validador PCM, rotas de consulta, painéis, configuração e operação ([API](../02-arquitetura/api.md)).
 
 As mudanças de configuração passam por aprovação no BFF. O Validador PCM precisa garantir que a mudança aprovada vale sobre o valor que foi aprovado, e guardar quem pediu, quem aprovou e por quê.
 

@@ -19,6 +19,7 @@ Documentos relacionados: [Regras de negócio](regras-de-negocio.md) · [Casos de
 | <a id="rf12"></a>RF12 | Administrador mantém lista de endpoints, matriz de `additionalInfo`, metas e tolerâncias, com versão | [UC10](casos-de-uso/README.md#uc10) |
 | <a id="rf13"></a>RF13 | Administrador reprocessa um período com uma versão nova de regra | [UC11](casos-de-uso/README.md#uc11) |
 | <a id="rf15"></a>RF15 | O Validador PCM expõe ao BFF do back-office uma API de consulta, painéis, configuração e operação, em OpenAPI 3.1 ([API](../02-arquitetura/api.md)) | [UC07](casos-de-uso/README.md#uc07), [UC08](casos-de-uso/README.md#uc08), [UC10](casos-de-uso/README.md#uc10) a [UC12](casos-de-uso/README.md#uc12) |
+| <a id="rf16"></a>RF16 | O Validador PCM calcula a disponibilidade, o tempo de resposta, os erros e os limites de cada transmissora e endpoint pela regra oficial, com zoom até a chamada ([RN48](regras-de-negocio.md#rn48) a [RN59](regras-de-negocio.md#rn59)) | [UC13](casos-de-uso/README.md#uc13) |
 | <a id="rf14"></a>RF14 | Analista investiga uma chamada pelo `fapiInteractionId`, vendo medição, reporte, previsão e ocorrências | [UC12](casos-de-uso/README.md#uc12) |
 
 ## Não funcionais

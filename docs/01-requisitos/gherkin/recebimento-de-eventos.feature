@@ -13,7 +13,8 @@ Funcionalidade: Receber eventos dos produtores
     Então a resposta deve ser 202
     E os 500 eventos devem estar no log
 
-  # ADR-002, PA19
+  # ADR-002, PA19, RN03 (papel SERVER adiado)
+  @adiado
   Cenário: Medição SERVER entra pelo mesmo fluxo
     Dado um lote com 200 eventos "chamada.capturada" com role "SERVER", da biblioteca nas APIs que respondem
     Quando a biblioteca envia o lote ao ingestor
@@ -24,23 +25,23 @@ Funcionalidade: Receber eventos dos produtores
   Cenário: Evento com documento em claro é recusado
     Dado um lote com 10 eventos em que o terceiro traz o documento "123.456.789-09" em claro
     Quando a biblioteca envia o lote
-    Então a resposta deve ser 400
-    E a recusa deve apontar só a posição 3
+    Então a resposta deve ser 202
+    E a lista rejected deve apontar só a posição 3
     E os outros 9 eventos devem estar no log
 
   # ADR-004
   Cenário: Evento com corpo de resposta é recusado
     Dado um lote com 5 eventos em que o segundo traz o corpo da resposta
     Quando a biblioteca envia o lote
-    Então a resposta deve ser 400
-    E a recusa deve apontar só a posição 2
+    Então a resposta deve ser 202
+    E a lista rejected deve apontar só a posição 2
 
   # RN13, contrato de entrada
   Cenário: Status zero é recusado
     Dado um evento de timeout com statusCode 0
     Quando a biblioteca envia o lote
-    Então o evento deve ser recusado
-    E a mensagem deve dizer que o timeout de 15 segundos é 408 e que a falha sem status deixa o campo vazio
+    Então a lista rejected deve apontar o evento
+    E o motivo deve dizer que o timeout de 15 segundos é 408 e que a falha sem status deixa o campo vazio
 
   # Contrato de entrada, RN19
   Cenário: Propriedades de additionalInfo chegam dentro do objeto
@@ -54,16 +55,16 @@ Funcionalidade: Receber eventos dos produtores
   Cenário: Propriedade de additionalInfo no primeiro nível é recusada
     Dado um lote com 3 eventos em que o segundo traz consentId no primeiro nível, fora do additionalInfo
     Quando a biblioteca envia o lote
-    Então a resposta deve ser 400
-    E a recusa deve apontar só a posição 2
-    E a mensagem deve dizer que consentId vai dentro de additionalInfo
+    Então a resposta deve ser 202
+    E a lista rejected deve apontar só a posição 2
+    E o motivo deve dizer que consentId vai dentro de additionalInfo
 
   # RN09
   Cenário: Evento de outro ambiente é recusado
     Dado um lote com 3 eventos em que o primeiro traz environment de outro ambiente
     Quando a biblioteca envia o lote
-    Então a resposta deve ser 400
-    E a recusa deve apontar só a posição 1
+    Então a resposta deve ser 202
+    E a lista rejected deve apontar só a posição 1
 
   # RN09
   Cenário: Teste de carga é gravado, mas não entra na conciliação
@@ -79,6 +80,13 @@ Funcionalidade: Receber eventos dos produtores
     Quando a biblioteca reenvia o mesmo lote, com os mesmos eventId
     Então a resposta deve ser 202
     E deve haver só 100 eventos gravados para esse lote
+
+  # Contrato de entrada
+  Cenário: Lote que não é um array JSON é recusado inteiro
+    Dado um lote cujo conteúdo, depois do gzip, é um objeto JSON e não um array
+    Quando a biblioteca envia o lote
+    Então a resposta deve ser 400
+    E nenhum evento do lote deve estar no log
 
   # ADR-002
   Cenário: Produtor acima da cota recebe 429

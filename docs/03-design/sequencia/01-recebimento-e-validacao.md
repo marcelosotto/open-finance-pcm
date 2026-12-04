@@ -11,7 +11,7 @@ sequenceDiagram
   participant R as Regras (cache)
   participant CH as ClickHouse
 
-  P->>I: POST /ingestao/v1/chamada.capturada (lote gzip, role CLIENT ou SERVER, só metadados)
+  P->>I: POST /ingestao/v1/chamada.capturada (lote gzip, role CLIENT, só metadados)
   I->>I: Autentica produtor e confere cota
   alt Cota excedida
     I-->>P: 429 + Retry-After

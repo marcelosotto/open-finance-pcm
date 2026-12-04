@@ -42,6 +42,9 @@ Lidas em 22/11/2026, na versão vigente nessa data. Toda regra marcada `Oficial`
 | <a id="f23"></a>F23 | [Reportes Descartados (v4)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1212088347) e [Qualidade de Dados (v3)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1212219393) | Tickets e evidências |
 | <a id="f25"></a>F25 | [Regras de Validação — SG (v6)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1212285004) | Regras condicionais de qualidade em `/token` |
 | <a id="f28"></a>F28 | [Calendário de releases (v2)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1157595137) | Ciclos de release da PCM |
+| <a id="f31"></a>F31 | [Tempo de Resposta das APIs (v3, 24/03/2025, arquivada)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/801996803), lida em 04/12/2026. **Vigência a confirmar** ([PA23](../07-gerenciamento/perguntas.md#pa23)) | P95 diário por endpoint, exclusão de 423, 429 e 529, valor da receptora nas APIs de Dados, conforme, tolerância de 20% e apuração mensal, painel com até 5 evidências |
+| <a id="f32"></a>F32 | [Desempenho e Disponibilidade das APIs (rascunho, 27/05/2024)](https://openfinancebrasil.atlassian.net/wiki/spaces/DraftOF/pages/420446229), lida em 04/12/2026. **Rascunho; a confirmar** ([PA23](../07-gerenciamento/perguntas.md#pa23)) | Disponibilidade pontual por minuto, diária de 95%, longa de 99,5% em 90 dias, status 2XX, 408, 5XX e 422 |
+| <a id="f33"></a>F33 | [Dashboard do Cidadão](https://dashboard.openfinancebrasil.org.br/), visto em 04/12/2026 | Referência de tela: sucesso e falha por transmissora, API, endpoint e status; ranking; tempo no ar de 90 dias por dia |
 | <a id="f30"></a>F30 | [IN BCB nº 615/2025 — Manual de APIs 7.0](https://www.bcb.gov.br/content/estabilidadefinanceira/especialnor/IN615.pdf) (a mesma fonte F01 do Simulador). **Vigência a confirmar** ([PA23](../07-gerenciamento/perguntas.md#pa23)) | Timeout de 15 s e SLA de tempo de resposta por classe |
 
 ## <a id="contradicoes"></a>Contradições conhecidas entre fontes
@@ -53,6 +56,7 @@ Cada uma virou pergunta em [perguntas](../07-gerenciamento/perguntas.md). Até a
 | Fuso do corte das 08:00 | Horário de Brasília ([F07](#f07)) | GMT ([F22](#f22)) | GMT, o mais restritivo, a confirmar ([PA21](../07-gerenciamento/perguntas.md#pa21)) |
 | HTTP de item descartado | 207 ([F01](#f01)) | 400 nos exemplos ([F11](#f11)) | Tratar os dois como descarte, a confirmar ([PA22](../07-gerenciamento/perguntas.md#pa22)) |
 | `fapiInteractionId` no CLIENT | Fora de `required` ([F01](#f01)) | Obrigatório ([F09](#f09)) | Obrigatório |
+| Status no P95 do tempo de resposta | Só 2XX (Manual de APIs, [F30](#f30)) | Todos, exceto 423, 429 e 529 ([F31](#f31)) | F30, pela ordem das fontes, a confirmar ([PA23](../07-gerenciamento/perguntas.md#pa23)) |
 | `timestamp` do SERVER | "Chamada disparada" ([F04](#f04)) | "Chamada recebida" ([F01](#f01)) | Recebida |
 
 ## Material interno

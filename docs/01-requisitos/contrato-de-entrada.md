@@ -1,6 +1,6 @@
 # Contrato de entrada
 
-> **Situação: alinhado com o Coletor em 23/11/2026.** O contrato de envio da biblioteca de medição (versão 0.4.0) usa os nomes e os valores deste contrato, com as propriedades de `additionalInfo` dentro do objeto, como no reporte oficial. O que ainda falta, sobretudo com o fornecedor de Open Finance, está em [Pontos a alinhar](#pontos-a-alinhar).
+> **Situação: conferido com o Coletor em 04/12/2026.** O contrato de envio da biblioteca de medição (versão **0.5.0**, já com `accountHash`) usa os nomes e os valores deste contrato, com as propriedades de `additionalInfo` dentro do objeto, como no reporte oficial. O que ainda falta, sobretudo com o fornecedor de Open Finance, está em [Pontos a alinhar](#pontos-a-alinhar).
 
 Relacionados: [ADR-002](../05-adr/ADR-002-ingestao-por-endpoint-e-log-duravel.md) · [regras de negócio](regras-de-negocio.md) · [campos obrigatórios](campos-obrigatorios.md)
 
@@ -9,7 +9,7 @@ O Validador PCM tem o **próprio ingestor** ([ADR-002](../05-adr/ADR-002-ingesta
 
 | Fluxo | Produtor | O que é | Situação |
 |---|---|---|---|
-| `chamada.capturada` | **Biblioteca de medição** do Coletor: nos sistemas que chamam (`role` = `CLIENT`) e, como middleware, nas APIs que respondem (`role` = `SERVER`) ([PA19](../07-gerenciamento/perguntas.md#pa19)) | Uma chamada Open Finance, **só metadados**, nunca o corpo | Decidido; campos a alinhar |
+| `chamada.capturada` | **Biblioteca de medição** do Coletor: no gateway da instituição (`source` = `trafego`) e na coleta ativa (`source` = `coleta`), sempre com `role` = `CLIENT`. A medição nas APIs que respondem (`role` = `SERVER`) está adiada ([RN03](regras-de-negocio.md#rn03), [PA19](../07-gerenciamento/perguntas.md#pa19)) | Uma chamada HTTP a uma transmissora, inclusive cada repetição, **só metadados**, nunca o corpo | Em uso: contrato 0.5.0 |
 | `reporte.lote` | **Fornecedor de Open Finance**, pelo importador do Validador PCM | O lote que o fornecedor envia à PCM oficial, de preferência antes do envio | Pendente do fornecedor ([PA25](../07-gerenciamento/perguntas.md#pa25)) |
 | `reporte.resposta` | **Fornecedor de Open Finance**, pelo importador do Validador PCM | A resposta da PCM oficial a cada lote | Pendente do fornecedor ([PA25](../07-gerenciamento/perguntas.md#pa25)) |
 
@@ -21,8 +21,9 @@ O fornecedor pode dar acesso por API, export ou webhook. O **importador** do Val
 - `POST /ingestao/v1/{fluxo}`, com um array JSON de eventos comprimido com gzip, até 5.000 eventos ou 5 MB. O protocolo é HTTP; gRPC fica como evolução se o teste de carga pedir ([PA14](../07-gerenciamento/perguntas.md#pa14)).
 - Autenticação por produtor (mTLS interno ou token de serviço). Cada produtor só escreve nos fluxos dele.
 - Respostas:
-  - `202` quando o lote está gravado no log;
-  - `400` com a lista de eventos recusados, por posição, quando o contrato é violado (aceite parcial);
+  - `202` quando o lote está gravado no log, com o corpo `{"rejected":[{"index":2,"reason":"..."}]}`: a lista vazia quando tudo entrou, ou as posições recusadas por violar o contrato (**aceite parcial**: os demais eventos entram). É o mesmo formato do Validador MQD e o que o Coletor espera (decisão D19 do contrato de envio dele);
+  - `400` quando o lote inteiro é inválido (não é um array JSON, gzip corrompido);
+  - `401` sem a credencial do produtor;
   - `413` acima do limite;
   - `429` com `Retry-After` quando o produtor passa da própria cota;
   - `503` quando o log está indisponível.
@@ -68,7 +69,7 @@ Um registro por chamada, com `role` dizendo o papel. Onde existe campo equivalen
 | `correlationId` | Oficial | Texto ou vazio | Não | Liga as páginas de uma mesma paginação | Investigação |
 | `additionalInfo` | Oficial | Objeto | Sim no CLIENT (`{}` quando não há o que informar); no SERVER, quando a família exigir | Mesma estrutura do reporte oficial: as propriedades ficam **dentro** do objeto, nunca no primeiro nível ([propriedades](#additional-info)) | [RN19](regras-de-negocio.md#rn19) |
 | `documentHash` | Próprio | 64 hex ou vazio | Não | Apelido do documento, calculado pela biblioteca com a chave HMAC única da plataforma; nunca o documento ([RN33](regras-de-negocio.md#rn33), [ADR-004](../05-adr/ADR-004-pseudonimizacao-do-documento.md)) | Investigação |
-| `accountHash` | Próprio | 64 hex ou vazio | Não | Apelido da conta, com a mesma chave e a mesma `hmacKeyVersion` do `documentHash`. Chega com o contrato de envio 0.5.0 do Coletor (pedido do back-office); até lá, vazio | Busca da [API](../02-arquitetura/api.md) |
+| `accountHash` | Próprio | 64 hex ou vazio | Não | Apelido da conta, com a mesma chave e a mesma `hmacKeyVersion` do `documentHash`. Enviado desde o contrato de envio 0.5.0 do Coletor (pedido do back-office) | Busca da [API](../02-arquitetura/api.md) |
 | `hmacKeyVersion` | Próprio | Texto | Sim se houver `documentHash` ou `accountHash` | Versão da chave usada, para a rotação | Investigação |
 | `producer` | Próprio | Texto | Sim | Instância e versão da biblioteca | Rastreio |
 
@@ -83,7 +84,7 @@ Seguem a estrutura e os nomes do reporte oficial ([F01](../00-visao-geral/refere
 | `personType` | `PF` ou `PJ` | Quando conhecido | [RN19](regras-de-negocio.md#rn19) |
 | Demais da matriz (ex.: `enrollmentId`) | Pela matriz | Mesmo objeto, mesmos nomes oficiais | [RN31](regras-de-negocio.md#rn31) |
 
-Uma propriedade de `additionalInfo` enviada no primeiro nível do evento viola o contrato e é recusada por posição (`400`).
+Uma propriedade de `additionalInfo` enviada no primeiro nível do evento viola o contrato e é recusada por posição (na lista `rejected` do `202`).
 
 **Decisão interna, fora do contrato:** o Validador PCM guarda o objeto como chegou e, **depois da leitura**, pode promover propriedades a colunas próprias (por exemplo `consent_id` e `error_codes` no ClickHouse) para parear, agrupar, validar e buscar pela [API](../02-arquitetura/api.md) ([modelo de dados](../04-dados/modelo-de-dados.md#clickhouse)). Hoje `consent_id` e `error_codes` são colunas materializadas. Isso não muda o contrato de entrada.
 
@@ -109,6 +110,7 @@ Sem acesso antes do envio, o importador traz o lote e a resposta em D+1, e o Val
 | # | Ponto | Com quem |
 |---|---|---|
 | 1 | ~~Conferir campo a campo este contrato contra o contrato de saída da biblioteca (nome do fluxo, `eventId` determinístico, `attempt`, `outcome`, `statusOrigin`).~~ **Fechado em 23/11/2026:** o contrato de envio do Coletor (versão 0.4.0) usa os mesmos nomes e valores, com `additionalInfo` como objeto. | Coletor |
-| 2 | `processTimespan` pela definição oficial vigente (último byte desde a 2026D) e `timeToFirstByte` à parte ([PA27](../07-gerenciamento/perguntas.md#pa27)). | Coletor (decidido em [PA27](../07-gerenciamento/perguntas.md#pa27); falta o Coletor ajustar o contrato dele) |
-| 3 | A biblioteca resolve o template do endpoint? Se sim, o Validador PCM usa o dela e só confere. | Coletor |
+| 2 | ~~`processTimespan` pela definição oficial vigente e `timeToFirstByte` à parte.~~ **Fechado em 04/12/2026:** o contrato 0.5.0 do Coletor segue a 2026D ([PA27](../07-gerenciamento/perguntas.md#pa27)). | Coletor |
+| 3 | ~~A biblioteca resolve o template do endpoint?~~ **Fechado em 04/12/2026:** resolve, pela lista aceita pela PCM oficial (RN93 do Coletor); o Validador PCM usa o dela e só confere, e trata `endpoint` vazio com `unknownEndpoint` = `true` como "endpoint desconhecido" no desempenho. | Coletor |
+| 5 | **Defeitos vistos no Coletor em 04/12/2026, que cegam validações do Validador PCM:** (a) `attempt` sai sempre 1, também nas repetições da coleta, e a [VAL-53](catalogo-de-validacoes.md#val53) não separa repetição de reuso; (b) `statusOrigin` nunca sai `intermediary`, e a [VAL-57](catalogo-de-validacoes.md#val57) nunca dispara; (c) na coleta ativa, `timeToFirstByte` sai igual ao `processTimespan`. O Validador PCM não depende deles para o [desempenho](regras-de-negocio.md#desempenho), que usa `statusCode`, `outcome` e `processTimespan`. | Coletor |
 | 4 | Forma de acesso ao lote e à resposta (API, export ou webhook), se é possível antes do envio, e se o fornecedor reporta também o lado SERVER. | Fornecedor de Open Finance |

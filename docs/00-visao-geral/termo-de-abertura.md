@@ -23,7 +23,7 @@ A plataforma de consumo de Open Finance tem quatro módulos:
 | Módulo | Papel |
 |---|---|
 | Simulador | Instituições simuladas para desenvolvimento e homologação |
-| Coletor | Captura e envia: a coleta ativa e a **biblioteca de medição**, que mede cada chamada nos sistemas que chamam (CLIENT) e nas APIs que respondem (SERVER) |
+| Coletor | Captura e envia: a coleta ativa e a **biblioteca de medição**, que mede cada chamada que a instituição faz às transmissoras (CLIENT), no gateway e na coleta. A medição nas APIs que respondem (SERVER) está adiada |
 | Validador MQD | Valida a qualidade dos dados, antes do MQD oficial |
 | **Validador PCM** | Valida o que é reportado à Plataforma de Coleta de Métricas (este repositório) |
 
@@ -41,14 +41,15 @@ A biblioteca do Coletor é o produtor da medição. Cada validador tem o **próp
 | Aprovadores | Staff de engenharia (técnico e ADRs); conformidade/jurídico (regulatório e LGPD) ([PA16](../07-gerenciamento/perguntas.md#pa16)) |
 
 ## Escopo inicial
-- **Ingestão** da medição CLIENT e SERVER (biblioteca de medição) e do lote e da resposta do fornecedor, por um ingestor próprio ([ADR-002](../05-adr/ADR-002-ingestao-por-endpoint-e-log-duravel.md))
+- **Desempenho das transmissoras**: disponibilidade, tempo de resposta, erros e limites (429, 423, 529) de cada transmissora e endpoint, pela regra oficial do monitoramento, com zoom até a chamada. Nas APIs de Dados, o tempo de resposta que vale para a PCM oficial é o que a receptora reporta; o Validador PCM calcula a parte da instituição antes ([RN48](../01-requisitos/regras-de-negocio.md#rn48)). É o que o Validador MQD deixa para o Validador PCM (erros, limites e timeout)
+- **Ingestão** da medição CLIENT (o SERVER está adiado; biblioteca de medição) e do lote e da resposta do fornecedor, por um ingestor próprio ([ADR-002](../05-adr/ADR-002-ingestao-por-endpoint-e-log-duravel.md))
 - **Validação de campos** do evento contra o contrato oficial de reporte
 - **Validação de prazo**: evento reportado dentro do prazo oficial, e evento que vai estourar o prazo
 - **Conciliação** entre medido e reportado: evento faltando, sobrando, duplicado ou com campo diferente
 - **Estimativa da contraparte**: o que a outra participante deveria reportar sobre a mesma chamada e onde a divergência é provável
 - **Indicadores**: disponibilidade, latência e erro calculados como no ecossistema, com metas internas de aviso
 - **Tratamento**: cada ocorrência tem dono, situação e histórico
-- Famílias: dados, consentimentos, recursos e token, nos dois papéis
+- Famílias: dados, consentimentos, recursos e token, no papel CLIENT (SERVER adiado)
 - Menu PCM no back-office comum da plataforma
 
 ## Fora de escopo (a definir)

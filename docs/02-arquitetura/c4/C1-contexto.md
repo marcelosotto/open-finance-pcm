@@ -11,21 +11,23 @@ flowchart TB
   sre(["<b>SRE</b><br/><small>Recebe alertas</small>"])
   adm(["<b>Administrador</b><br/><small>Mantém regras e metas</small>"])
 
-  pcm["<b>Validador PCM</b><br/><small>Valida antes o que vai ser reportado,<br/>audita o fornecedor e prevê<br/>o que a PCM oficial vai apontar</small>"]
+  pcm["<b>Validador PCM</b><br/><small>Mede o desempenho das transmissoras,<br/>valida antes o que vai ser reportado,<br/>audita o fornecedor e prevê<br/>o que a PCM oficial vai apontar</small>"]
 
-  libc["<b>Biblioteca de medição CLIENT</b><br/><small>Nos sistemas que chamam,<br/>inclusive a coleta ativa do Coletor</small>"]
-  libs["<b>Biblioteca de medição SERVER</b><br/><small>Middleware nas APIs que respondem</small>"]
+  libc["<b>Coletor: biblioteca de medição CLIENT</b><br/><small>No gateway da instituição<br/>e na coleta ativa</small>"]
+  libs["<b>Biblioteca de medição SERVER</b><br/><small>Adiada: APIs que respondem</small>"]
+  tx["<b>Transmissoras</b><br/><small>Bancos chamados pela instituição</small>"]
   forn["<b>Fornecedor de Open Finance</b><br/><small>Envia os reportes à PCM oficial</small>"]
   pcmo["<b>PCM oficial</b><br/><small>Plataforma de Coleta de Métricas<br/>do Open Finance Brasil</small>"]
   mqd["<b>Validador MQD</b><br/><small>Recebe metadados e corpo<br/>pelo próprio ingestor</small>"]
   dir["<b>Diretório</b><br/><small>Organizações e software statements</small>"]
-  bo["<b>Back-office da plataforma</b><br/><small>Portal interno e BFF único<br/>perfis atendimento, configuração, engenharia</small>"]
+  bo["<b>Back-office da plataforma</b><br/><small>Portal interno e BFF único<br/>perfis atendimento e engenharia</small>"]
   canal["<b>Canais de alerta</b><br/><small>Chat do time, incidentes,<br/>conformidade</small>"]
   obs["<b>Observabilidade</b><br/><small>OTLP</small>"]
 
   libc -->|"Medição (só metadados)"| pcm
-  libs -->|"Medição (só metadados)"| pcm
-  libc & libs -.->|"Metadados e corpo"| mqd
+  libs -.->|"Medição (adiada)"| pcm
+  libc -->|"Chamadas Open Finance"| tx
+  libc -.->|"Metadados e corpo"| mqd
   forn -->|"Lote e resposta oficial<br/>(API, export ou webhook, a definir)"| pcm
   forn -->|"Reportes (caminho oficial)"| pcmo
   dir -.->|"Cadastro de participantes"| pcm

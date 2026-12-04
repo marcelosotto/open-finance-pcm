@@ -13,7 +13,7 @@ Responde pelos reportes da instituição. Quer saber, antes do fechamento oficia
 É o ponto de contato técnico com o fornecedor de Open Finance, que envia os reportes à PCM oficial. Quer ver o item que o Validador PCM apontou, a regra, o campo e a evidência, para acionar o fornecedor antes do próximo lote ou do fim do prazo.
 
 ### Júlia — SRE
-Recebe os alertas de indicador: disponibilidade caindo, p95 acima da meta, taxa de erro subindo. Quer saber qual endpoint e qual contraparte puxam o número.
+Recebe os alertas de desempenho: disponibilidade de uma transmissora caindo, P95 acima do SLA, taxa de erro subindo, limites (429, 423, 529) aparecendo. Quer saber qual transmissora e qual endpoint puxam o número, desde quando, e ver uma chamada de exemplo.
 
 ### Lucas — gerente de produto Open Finance
 Acompanha a tendência dos indicadores e as divergências recorrentes com cada participante, para levar ao fórum do ecossistema.
@@ -22,7 +22,7 @@ Acompanha a tendência dos indicadores e as divergências recorrentes com cada p
 
 | Instituição | Papel nos exemplos |
 |---|---|
-| **Instituição A** | A dona da plataforma. Receptora quando os sistemas dela chamam; transmissora quando as APIs dela recebem chamadas. Reporta à PCM oficial por meio do fornecedor de Open Finance |
+| **Instituição A** | A dona da plataforma. Receptora quando os sistemas dela chamam (o papel coberto na primeira versão); transmissora quando as APIs dela recebem chamadas (adiado). Reporta à PCM oficial por meio do fornecedor de Open Finance |
 | **Banco Alfa** | Transmissora estável, com quem quase tudo bate |
 | **Banco Beta** | Transmissora lenta: nossas chamadas a ela terminam em timeout, e ela tende a reportar 200 |
 | **Instituição Gama** | Receptora que chama a Instituição A como transmissora |

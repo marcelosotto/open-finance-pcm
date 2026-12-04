@@ -8,7 +8,7 @@ Relacionados: [C2](../02-arquitetura/c4/C2-conteineres.md) · [contrato de entra
 ## Contexto
 O Validador PCM recebe três fluxos de eventos ([contrato de entrada](../01-requisitos/contrato-de-entrada.md)):
 
-1. a **medição**, um registro por chamada com `role` CLIENT ou SERVER, produzida pela biblioteca de medição: nos sistemas que chamam e, como middleware, nas APIs que respondem ([PA19](../07-gerenciamento/perguntas.md#pa19));
+1. a **medição**, um registro por chamada com `role` CLIENT (o SERVER está adiado, [RN03](../01-requisitos/regras-de-negocio.md#rn03)), produzida pela biblioteca de medição do Coletor; o desenho também valeria para a medição nas APIs que respondem ([PA19](../07-gerenciamento/perguntas.md#pa19));
 2. o **lote de reporte**, isto é, o que o fornecedor de Open Finance envia à PCM oficial;
 3. a **resposta oficial** a cada lote, também vinda do fornecedor ([PA25](../07-gerenciamento/perguntas.md#pa25)).
 

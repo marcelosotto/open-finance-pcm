@@ -9,7 +9,7 @@ Relacionados: [regras de negócio](../regras-de-negocio.md) · [requisitos](../r
 | **Engenheiro de Open Finance** | Leva ao fornecedor de Open Finance o que o Validador PCM aponta no lote (Igor). |
 | **SRE** | Recebe alertas de indicador (Júlia). |
 | **Administrador** | Mantém regras, metas e tolerâncias. |
-| **Produtor** | Quem entrega eventos: a biblioteca de medição (CLIENT e SERVER) e o importador do fornecedor de Open Finance (lote e resposta). |
+| **Produtor** | Quem entrega eventos: a biblioteca de medição do Coletor (CLIENT; SERVER adiado) e o importador do fornecedor de Open Finance (lote e resposta). |
 | **Sistema** | Processos automáticos: fechamento de janela, projeções e alertas. |
 
 ## Diagrama
@@ -38,6 +38,7 @@ flowchart LR
     UC08[UC08 Tratar ocorrência]
     UC09[UC09 Alertar]
     UC12[UC12 Investigar chamada]
+    UC13[UC13 Analisar o desempenho das transmissoras]
   end
   subgraph Admin["Administração"]
     UC10[UC10 Manter regras e metas]
@@ -48,7 +49,8 @@ flowchart LR
   SYS --> UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC09
   A --> UC08 & UC12
   E --> UC02 & UC12
-  S --> UC09
+  S --> UC09 & UC13
+  E --> UC13
   ADM --> UC10 & UC11
 ```
 
@@ -71,7 +73,7 @@ Todos começam como **Rascunho**.
 - **Ator:** Produtor
 - **Objetivo:** entregar medições e lotes de reporte sem depender do Validador PCM.
 - **Fluxo principal:** 1. O produtor junta eventos num lote de até 5.000. 2. Envia ao ingestor do Validador PCM, no fluxo do evento. 3. O Validador PCM confere o contrato, grava o lote no log e responde `202`. 4. O consumidor valida e grava no ClickHouse.
-- **Fluxo alternativo — evento recusado:** evento fora do contrato ou com documento em claro volta no `400`, por posição; os demais do lote entram ([RN33](../regras-de-negocio.md#rn33)).
+- **Fluxo alternativo — evento recusado:** evento fora do contrato ou com documento em claro volta na lista `rejected` do `202`, por posição; os demais do lote entram ([RN33](../regras-de-negocio.md#rn33)). Lote inteiro inválido (não é array, gzip corrompido) → `400`.
 - **Fluxo alternativo — reenvio:** o produtor reenvia um lote já aceito; os eventos repetidos são ignorados pelo `eventId`.
 - **Exceções:** cota do produtor excedida → `429` com `Retry-After`; log indisponível → `503`, e o produtor guarda e tenta de novo.
 - **Pós-condição:** o evento está durável e vai ser processado, mesmo que o Validador PCM caia ([RNF04](../requisitos.md#rnf04)).
@@ -152,6 +154,23 @@ Todos começam como **Rascunho**.
 - **Fluxo alternativo — amarelo:** painel e chat do time.
 - **Fluxo alternativo — informativo:** só no painel.
 - **Regras:** [RN73](../regras-de-negocio.md#rn73).
+
+### <a id="uc13"></a>UC13 — Analisar o desempenho das transmissoras
+- **Status:** Rascunho
+- **Ator:** SRE ou Engenheiro de Open Finance (Júlia, Igor)
+- **Objetivo:** saber, por transmissora e endpoint, se ela está conforme com a regra oficial de disponibilidade e tempo de resposta, e descer do número ruim até as chamadas que o causam.
+- **Fluxo principal:**
+  1. Abre o desempenho do mês corrente: uma linha por transmissora, com os endpoints conformes, dentro da tolerância e não conformes, a disponibilidade e o pior P95 ([UI10](../interface.md#ui10)).
+  2. Abre uma transmissora: os endpoints dela, do pior para o melhor, cada um com a situação do mês e um quadrado por dia ([UI11](../interface.md#ui11)).
+  3. Abre um endpoint: os dias, com chamadas, P95 contra o SLA, disponibilidade, erros por status e código, e a série por hora do dia escolhido ([UI12](../interface.md#ui12)).
+  4. Abre um erro ou um dia lento: até 5 chamadas de exemplo ([RN58](../regras-de-negocio.md#rn58)).
+  5. Abre uma chamada: vai para a investigação ([UC12](#uc12)).
+- **Fluxo alternativo — limites:** a transmissora tem muitos 429, 423 ou 529; o quadro de limites mostra quando começou e em que endpoint, sem misturar com a taxa de erro ([RN55](../regras-de-negocio.md#rn55)).
+- **Fluxo alternativo — dia aberto:** o dia corrente aparece como "provisório" ([RN64](../regras-de-negocio.md#rn64)).
+- **Exceções:** sem chamadas no período → "nenhuma chamada medida a esta transmissora no período".
+- **Pós-condição:** dia não conforme e disponibilidade abaixo do mínimo viram ocorrência ([VAL-65](../catalogo-de-validacoes.md#val65) a [VAL-69](../catalogo-de-validacoes.md#val69)).
+- **Regras:** [RN48](../regras-de-negocio.md#rn48) a [RN59](../regras-de-negocio.md#rn59).
+- **Exemplo:** Júlia vê o Banco Beta com 3 endpoints não conformes no mês. Abre o banco: `GET /accounts/v2/accounts/{accountId}/balances` teve P95 de 2.100 ms ontem, acima de 1.800 ms (1.500 ms × 1,2). Abre o dia: 4% das chamadas acabaram em 408 depois de 15 s, todas entre 10:00 e 10:40. Abre uma chamada de exemplo e leva o `fapiInteractionId` ao Banco Beta.
 
 ### <a id="uc12"></a>UC12 — Investigar chamada
 - **Status:** Rascunho

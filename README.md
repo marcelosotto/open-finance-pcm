@@ -5,7 +5,7 @@ Toda participante do Open Finance Brasil reporta à **PCM oficial**, a Plataform
 É um dos quatro módulos da plataforma de consumo de Open Finance: Simulador, Coletor, Validador MQD e Validador PCM. A biblioteca de medição do Coletor mede as chamadas nos dois papéis; o Validador PCM confere essa medição contra o que o fornecedor de Open Finance reporta à PCM oficial, como auditoria independente. O que chega e de quem está no [contrato de entrada](docs/01-requisitos/contrato-de-entrada.md).
 
 ## Situação
-**Só documentação.** Nenhum código foi escrito. As regras estão em rascunho, à espera de revisão. As [perguntas](docs/07-gerenciamento/perguntas.md) foram respondidas; algumas respostas aguardam confirmação de outras áreas. Não há POC de PCM; o que foi aproveitado da telemetria da POC está no [confronto](docs/01-requisitos/confronto-com-a-poc.md).
+**Só documentação, revisada em 04/12/2026** contra o que o Coletor, o Validador MQD, o back-office, o portal e o Simulador viraram. A primeira entrega é o **desempenho das transmissoras** (disponibilidade, tempo de resposta, erros e limites por transmissora e endpoint, pela regra oficial), que só precisa da medição que o Coletor já envia. A conformidade do reporte do fornecedor vem depois e depende do acesso ao lote. O papel SERVER está adiado. As regras estão em rascunho, à espera de revisão. As [perguntas](docs/07-gerenciamento/perguntas.md) foram respondidas; algumas respostas aguardam confirmação de outras áreas. Não há POC de PCM; o que foi aproveitado da telemetria da POC está no [confronto](docs/01-requisitos/confronto-com-a-poc.md).
 
 ## Stack (proposta)
 - Back-end: .NET 10, monólito modular com ingestão separada ([ADR-001](docs/05-adr/ADR-001-stack-dotnet-clickhouse-mongodb.md), [ADR-006](docs/05-adr/ADR-006-monolito-modular.md))
@@ -23,6 +23,7 @@ Toda participante do Open Finance Brasil reporta à **PCM oficial**, a Plataform
 |---|---|
 | Entender o objetivo e o escopo | [Termo de abertura](docs/00-visao-geral/termo-de-abertura.md) · [Premissas](docs/00-visao-geral/premissas.md) |
 | Decidir os pontos em aberto | [Perguntas](docs/07-gerenciamento/perguntas.md) |
+| Entender o desempenho das transmissoras | [Regras de desempenho](docs/01-requisitos/regras-de-negocio.md#desempenho) · [UC13](docs/01-requisitos/casos-de-uso/README.md#uc13) · [Telas](docs/01-requisitos/interface.md#ui10) |
 | Ler as regras | [Regras de negócio](docs/01-requisitos/regras-de-negocio.md) · [Catálogo de validações](docs/01-requisitos/catalogo-de-validacoes.md) · [Campos](docs/01-requisitos/campos-obrigatorios.md) |
 | Saber o que o Validador PCM recebe | [Contrato de entrada](docs/01-requisitos/contrato-de-entrada.md) |
 | Saber o que o Validador PCM oferece ao back-office | [API](docs/02-arquitetura/api.md) · [OpenAPI](openapi/validador-pcm.yaml) |

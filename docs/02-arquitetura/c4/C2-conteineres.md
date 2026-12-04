@@ -4,7 +4,7 @@ Níveis: [C1 — Contexto](C1-contexto.md) · [C3 — Componentes](C3-componente
 
 ```mermaid
 flowchart TB
-  lib["<b>Biblioteca de medição</b><br/><small>CLIENT e SERVER</small>"]
+  lib["<b>Biblioteca de medição do Coletor</b><br/><small>CLIENT: gateway e coleta ativa<br/>(SERVER adiado)</small>"]
   forn["<b>Fornecedor de Open Finance</b><br/><small>Lote e resposta oficial</small>"]
   user(["<b>Analista, engenheiro, SRE, administrador</b>"])
   bo["<b>BFF do back-office</b><br/><small>Portal interno, perfis e aprovação</small>"]
@@ -14,7 +14,7 @@ flowchart TB
     ing["<b>Ingestor</b><br/><small>.NET 10 · N instâncias, sem estado<br/>HTTP, lotes JSON gzip, cota por produtor,<br/>202 depois do log</small>"]
     log[("<b>Kafka</b><br/><small>Cluster compartilhado da plataforma<br/>tópicos do Validador PCM com ACL própria<br/>partição por fapiInteractionId<br/>releitura de 30 dias · Redpanda local</small>")]
     cons["<b>Consumidor</b><br/><small>.NET 10 · lotes grandes<br/>validação de campo e prazo</small>"]
-    wk["<b>Worker</b><br/><small>.NET 10 · fechamento de janela,<br/>conciliação, estimativa, indicadores,<br/>reprocessamento, alertas</small>"]
+    wk["<b>Worker</b><br/><small>.NET 10 · fechamento de janela,<br/>desempenho das transmissoras, conciliação,<br/>estimativa, indicadores, reprocessamento, alertas</small>"]
     api["<b>API do Validador PCM</b><br/><small>.NET 10 · OpenAPI 3.1 · só o BFF<br/>consultas, painéis, configuração, operação</small>"]
     ch[("<b>ClickHouse</b><br/><small>Gerenciado BYOC, banco do Validador PCM<br/>eventos brutos, resultados por item,<br/>pareamento, indicadores</small>")]
     mg[("<b>MongoDB</b><br/><small>Regras versionadas, metas,<br/>participantes, ocorrências e histórico</small>")]
