@@ -1,6 +1,7 @@
 # language: pt
 # Casos de uso: UC13, UC12 — ../casos-de-uso/README.md
 # Regras (RNxx): ../regras-de-negocio.md#desempenho
+# A ocorrência que nasce de cada VAL-xx apontada aqui é da spec de ocorrências e alertas (003).
 Funcionalidade: Desempenho das transmissoras
   Como SRE ou engenheiro de Open Finance
   Quero ver, por transmissora e endpoint, a disponibilidade e o tempo de resposta pela regra oficial
@@ -54,7 +55,7 @@ Funcionalidade: Desempenho das transmissoras
     Dado que a média das disponibilidades por minuto do Banco Alfa ontem foi 94,2%
     Quando o dia fecha
     Então o dia deve ficar "não conforme" na disponibilidade
-    E deve abrir uma ocorrência da VAL-67
+    E o dia deve apontar a VAL-67
 
   # RN53
   Cenário: P95 pelo método oficial
@@ -94,7 +95,7 @@ Funcionalidade: Desempenho das transmissoras
   Cenário: Mês em risco antes de fechar
     Dado que até o dia 12 o endpoint teve 9 dias conformes e 3 dentro da tolerância
     Quando o dia 12 fecha
-    Então deve abrir uma ocorrência da VAL-66 para o Banco Alfa e o endpoint
+    Então o endpoint deve ficar em risco no mês e apontar a VAL-66
 
   # RN64
   Cenário: Dia corrente é provisório
