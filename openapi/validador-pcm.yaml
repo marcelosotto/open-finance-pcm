@@ -1054,8 +1054,6 @@ components:
       properties:
         fapiInteractionId: { type: string, format: uuid }
         medicoes: { type: array, items: { $ref: '#/components/schemas/Medicao' }, description: 'Todas as tentativas medidas nos últimos 90 dias.' }
-        fapiInteractionId: { type: string, format: uuid }
-        medicoes: { type: array, items: { $ref: '#/components/schemas/Medicao' } }
         itensDoLote: { type: array, items: { $ref: '#/components/schemas/ItemDoLote' } }
         respostaOficial: { $ref: '#/components/schemas/RespostaOficialDoItem' }
         validacoes: { type: array, items: { $ref: '#/components/schemas/ResultadoDeValidacao' } }
