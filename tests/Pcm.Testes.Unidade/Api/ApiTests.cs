@@ -165,7 +165,7 @@ public sealed class ApiTests : IDisposable
     public async Task Rota_das_specs_seguintes_recebe_501()
     {
         using var cliente = Cliente();
-        var resposta = await cliente.GetAsync(new Uri("/api/v1/indicadores", UriKind.Relative), TestContext.Current.CancellationToken);
+        var resposta = await cliente.GetAsync(new Uri("/api/v1/prazos/hoje", UriKind.Relative), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotImplemented, resposta.StatusCode);
     }
 

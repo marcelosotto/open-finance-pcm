@@ -44,12 +44,14 @@ public static class Composicao
             {
                 servicos.TryAddSingleton<IRepositorioDeParticipantes, ParticipantesEmMemoria>();
                 servicos.TryAddSingleton<Ocorrencias.IRepositorioDeOcorrencias, Ocorrencias.OcorrenciasEmMemoria>();
+                servicos.TryAddSingleton<Metas.IRepositorioDeMetas, Metas.MetasEmMemoria>();
             }
             else
             {
                 servicos.TryAddSingleton<IMongoClient>(_ => new MongoClient(opcoes.Mongo.Conexao));
                 servicos.TryAddSingleton<IRepositorioDeParticipantes, ParticipantesNoMongo>();
                 servicos.TryAddSingleton<Ocorrencias.IRepositorioDeOcorrencias, Ocorrencias.OcorrenciasNoMongo>();
+                servicos.TryAddSingleton<Metas.IRepositorioDeMetas, Metas.MetasNoMongo>();
                 servicos.TryAddEnumerable(ServiceDescriptor.Singleton<IVerificacaoDeProntidao, MongoPronto>());
             }
         }

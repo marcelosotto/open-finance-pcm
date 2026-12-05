@@ -69,6 +69,21 @@ public static class FalhasDoDesempenho
             $"Disponibilidade de 90 dias de {Percentual(transmissora.DisponibilidadeLonga)} abaixo de 99,5%");
     }
 
+    /// <summary>VAL-69: os limites (429, 423 e 529) de uma transmissora no dia acima da meta interna (spec 011).</summary>
+    public static Falha? DosLimites(Guid transmissora, DiaDeDesempenho dia, double metaInterna)
+    {
+        ArgumentNullException.ThrowIfNull(dia);
+        var limites = dia.Totais.Limite429 + dia.Totais.Limite423 + dia.Totais.Limite529;
+        if (limites <= metaInterna)
+        {
+            return null;
+        }
+
+        return new Falha(
+            Validacoes.LimitesAcimaDaMeta, VersaoDaRegra, transmissora, string.Empty, string.Empty, string.Empty, dia.Dia, limites, [], Severidade.Alta,
+            string.Create(CultureInfo.InvariantCulture, $"{limites} limites no dia (429: {dia.Totais.Limite429}, 423: {dia.Totais.Limite423}, 529: {dia.Totais.Limite529}), acima da meta interna de {metaInterna}"));
+    }
+
     /// <summary>"94,20%"; sem valor, "—".</summary>
     internal static string Percentual(double? fracao) =>
         fracao is { } f ? (f * 100).ToString("F2", CultureInfo.InvariantCulture).Replace('.', ',') + "%" : "—";

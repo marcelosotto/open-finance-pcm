@@ -51,7 +51,33 @@ public sealed class OcorrenciasTests(Infraestrutura infra)
         var filtro = new FiltroDeOcorrencias(Severidade.Critica, Nivel.Vermelho, EstadoDaOcorrencia.Resolvida, "VAL-65", Guid.Parse(EventosDeTeste.BancoAlfa), "/x", new DateOnly(2026, 12, 4));
         Assert.Equal([aberta.Id], (await repositorio.Listar(filtro, 0, 10, Cancelamento)).Select(o => o.Id));
         Assert.Empty(await repositorio.Listar(new FiltroDeOcorrencias(Dia: new DateOnly(2026, 12, 9)), 0, 10, Cancelamento));
+        Assert.Equal(2, (await repositorio.ComEvidencia("F1", Cancelamento)).Count);
+        Assert.Empty(await repositorio.ComEvidencia("outra", Cancelamento));
         Assert.Null(await repositorio.Obter(Guid.NewGuid(), Cancelamento));
         Assert.Null(await repositorio.PorChave(outra.Chave with { Endpoint = "/y" }, Cancelamento));
+    }
+}
+
+/// <summary>As metas no MongoDB (spec 011): a primeira gravação parte da padrão, a versão é conferida e o histórico guarda o antes e o depois.</summary>
+public sealed class MetasTests(Infraestrutura infra)
+{
+    [Fact]
+    public async Task Grava_com_versao_e_historico()
+    {
+        var cancelamento = TestContext.Current.CancellationToken;
+        await using var fabrica = new FabricaReal(infra, "pcm_" + Guid.NewGuid().ToString("N")[..10], "api");
+        var repositorio = fabrica.Services.GetRequiredService<Pcm.Servico.Metas.IRepositorioDeMetas>();
+        Assert.IsType<Pcm.Servico.Metas.MetasNoMongo>(repositorio);
+        Assert.Equal(1, (await repositorio.Obter(cancelamento)).Versao);
+        var mudanca = new Pcm.Servico.Metas.MudancaDeMetas(EventosDeTeste.Agora, "helena", "engenharia", "ajuste", new Dictionary<string, double> { ["sucesso"] = 0.95 }, new Dictionary<string, double> { ["sucesso"] = 0.97 }, "c-1");
+        await repositorio.Salvar(new Pcm.Dominio.Metas.Metas(new Dictionary<string, double> { ["sucesso"] = 0.97 }, 2), 1, mudanca, cancelamento);
+        await Assert.ThrowsAsync<VersaoMudouException>(() => repositorio.Salvar(new Pcm.Dominio.Metas.Metas(new Dictionary<string, double>(), 2), 1, mudanca, cancelamento));
+        await repositorio.Salvar(new Pcm.Dominio.Metas.Metas(new Dictionary<string, double> { ["sucesso"] = 0.99 }, 3), 2, mudanca, cancelamento);
+        await Assert.ThrowsAsync<VersaoMudouException>(() => repositorio.Salvar(new Pcm.Dominio.Metas.Metas(new Dictionary<string, double>(), 4), 2, mudanca, cancelamento));
+        var lidas = await repositorio.Obter(cancelamento);
+        Assert.Equal((3, 0.99), (lidas.Versao, lidas.Interna("sucesso")));
+        var historico = await repositorio.Historico(cancelamento);
+        Assert.Equal(2, historico.Count);
+        Assert.Equal((0.95, 0.97, "c-1"), (historico[0].Antes["sucesso"], historico[0].Depois["sucesso"], historico[0].CorrelationId));
     }
 }

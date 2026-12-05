@@ -71,11 +71,11 @@ public sealed partial class NotificadorPorWebhook(HttpClient http, OpcoesDoPcm o
 /// VAL-65 à VAL-68, junta nas ocorrências, fecha as que o dado atrasado consertou e alerta uma vez por abertura.
 /// </summary>
 public sealed partial class AvaliacaoDasOcorrencias(
-    ILeituraDoDesempenho leitura, IRepositorioDeOcorrencias repositorio, INotificador notificador, OpcoesDoPcm opcoes,
+    ILeituraDoDesempenho leitura, IRepositorioDeOcorrencias repositorio, Metas.IRepositorioDeMetas metas, INotificador notificador, OpcoesDoPcm opcoes,
     AplicacaoDasMigracoes migracoes, TimeProvider tempo, ILogger<AvaliacaoDasOcorrencias> log) : BackgroundService
 {
     public static readonly IReadOnlyList<string> ValidacoesDoDesempenho =
-        [Validacoes.DiaNaoConforme, Validacoes.MesEmRisco, Validacoes.DisponibilidadeDiaria, Validacoes.DisponibilidadeLonga];
+        [Validacoes.DiaNaoConforme, Validacoes.MesEmRisco, Validacoes.DisponibilidadeDiaria, Validacoes.DisponibilidadeLonga, Validacoes.LimitesAcimaDaMeta];
 
     private const string Sistema = "validador-pcm";
 
@@ -116,6 +116,11 @@ public sealed partial class AvaliacaoDasOcorrencias(
                 .Where(l => l.Nivel == "endpoint" && l.Dia.Dia >= reconferidoDesde)
                 .Select(l => new DiaDoEndpoint(l.Grupo.Transmissora, l.Grupo.Endpoint, l.Grupo.HttpMethod, l.Grupo.Versao, l.Dia)))
             .ToList();
+        var metaDosLimites = (await metas.Obter(cancelamento).ConfigureAwait(false)).Interna(Dominio.Metas.Catalogo.LimitesPorDia);
+        falhas.AddRange(linhas
+            .Where(l => l.Nivel == "transmissora" && l.Dia.Dia >= reconferidoDesde)
+            .Select(l => FalhasDoDesempenho.DosLimites(l.Grupo.Transmissora, l.Dia, metaDosLimites))
+            .OfType<Falha>());
         foreach (var transmissora in MontagemDoMes.Transmissoras(linhas, inicioDoMes, fimDoMes, hoje))
         {
             falhas.AddRange(transmissora.Endpoints.Select(e => FalhasDoDesempenho.DoMes(transmissora.OrganisationId, e)).OfType<Falha>());
@@ -135,7 +140,7 @@ public sealed partial class AvaliacaoDasOcorrencias(
         var porChave = falhas.GroupBy(f => f.Chave).ToDictionary(g => g.Key, g => (IReadOnlySet<DateOnly>)g.Select(f => f.Dia).ToHashSet());
         foreach (var aberta in await repositorio.Abertas([.. ValidacoesDoDesempenho], cancelamento).ConfigureAwait(false))
         {
-            var desde = aberta.Chave.Validacao is Validacoes.DiaNaoConforme or Validacoes.DisponibilidadeDiaria ? reconferidoDesde : DateOnly.MinValue;
+            var desde = aberta.Chave.Validacao is Validacoes.DiaNaoConforme or Validacoes.DisponibilidadeDiaria or Validacoes.LimitesAcimaDaMeta ? reconferidoDesde : DateOnly.MinValue;
             if (Regras.ConferirDias(aberta, porChave.GetValueOrDefault(aberta.Chave) ?? new HashSet<DateOnly>(), desde, agora) is { } conferida)
             {
                 var mudanca = conferida.Estado != aberta.Estado ? new Mudanca(agora, Sistema, Sistema, "O recálculo do desempenho não aponta mais a falha (dado atrasado).", aberta.Estado, conferida.Estado, null) : null;

@@ -74,4 +74,5 @@ public static class Validacoes
     public const string MesEmRisco = "VAL-66";
     public const string DisponibilidadeDiaria = "VAL-67";
     public const string DisponibilidadeLonga = "VAL-68";
+    public const string LimitesAcimaDaMeta = "VAL-69";
 }

@@ -365,7 +365,7 @@ public static class RotasDoDesempenho
     }
 
     /// <summary>As medições de uma chamada nos últimos 90 dias (UC12, só a medição), ou 404.</summary>
-    private static async Task<IResult> Chamada(HttpContext contexto, ILeituraDeChamadas leitura, TimeProvider tempo, string fapiInteractionId)
+    private static async Task<IResult> Chamada(HttpContext contexto, ILeituraDeChamadas leitura, Ocorrencias.IRepositorioDeOcorrencias ocorrencias, TimeProvider tempo, string fapiInteractionId)
     {
         var agora = tempo.GetUtcNow();
         var pedido = new PedidoDeConsulta(null, null, null, fapiInteractionId, agora.AddMinutes(1) - JanelaMaxima, agora.AddMinutes(1), null, CriterioDaConsulta.LimiteMaximo, null);
@@ -380,6 +380,8 @@ public static class RotasDoDesempenho
         {
             ["fapiInteractionId"] = fapiInteractionId.ToLowerInvariant(),
             ["medicoes"] = new JsonArray([.. medicoes.OrderBy(m => m["timestamp"]!.GetValue<string>(), StringComparer.Ordinal)]),
+            ["ocorrencias"] = new JsonArray([.. (await ocorrencias.ComEvidencia(fapiInteractionId.ToLowerInvariant(), contexto.RequestAborted).ConfigureAwait(false))
+                .Select(o => (JsonNode)Ocorrencias.RotasDasOcorrencias.Json(o))]),
         });
     }
 

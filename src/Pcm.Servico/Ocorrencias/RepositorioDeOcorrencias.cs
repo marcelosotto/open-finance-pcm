@@ -46,6 +46,9 @@ public interface IRepositorioDeOcorrencias
     Task Salvar(Ocorrencia ocorrencia, int versaoAnterior, Mudanca? mudanca, CancellationToken cancelamento);
 
     Task<IReadOnlyList<Mudanca>> Historico(Guid id, CancellationToken cancelamento);
+
+    /// <summary>As ocorrências que têm a chamada entre as evidências (a investigação da chamada, UC12).</summary>
+    Task<IReadOnlyList<Ocorrencia>> ComEvidencia(string fapiInteractionId, CancellationToken cancelamento);
 }
 
 /// <summary>Na memória da instância, quando não há MongoDB (e nos testes).</summary>
@@ -89,6 +92,9 @@ public sealed class OcorrenciasEmMemoria : IRepositorioDeOcorrencias
 
     public Task<IReadOnlyList<Mudanca>> Historico(Guid id, CancellationToken cancelamento) =>
         Task.FromResult<IReadOnlyList<Mudanca>>([.. _historico.GetValueOrDefault(id) ?? []]);
+
+    public Task<IReadOnlyList<Ocorrencia>> ComEvidencia(string fapiInteractionId, CancellationToken cancelamento) =>
+        Task.FromResult<IReadOnlyList<Ocorrencia>>([.. _itens.Values.Where(o => o.Evidencias.Contains(fapiInteractionId, StringComparer.OrdinalIgnoreCase))]);
 }
 
 /// <summary>No MongoDB: <c>ocorrencias</c> (com a versão para a concorrência otimista) e <c>historico</c>.</summary>
@@ -191,6 +197,13 @@ public sealed class OcorrenciasNoMongo(IMongoClient cliente, OpcoesDoPcm opcoes)
     public async Task<IReadOnlyList<Mudanca>> Historico(Guid id, CancellationToken cancelamento)
     {
         var documentos = await _historico.Find(d => d.Chave == id.ToString()).SortBy(d => d.Quando).ToListAsync(cancelamento).ConfigureAwait(false);
+        return [.. documentos.Select(d => d.Para())];
+    }
+
+    public async Task<IReadOnlyList<Ocorrencia>> ComEvidencia(string fapiInteractionId, CancellationToken cancelamento)
+    {
+        ArgumentNullException.ThrowIfNull(fapiInteractionId);
+        var documentos = await _ocorrencias.Find(d => d.Evidencias.Contains(fapiInteractionId.ToLowerInvariant())).ToListAsync(cancelamento).ConfigureAwait(false);
         return [.. documentos.Select(d => d.Para())];
     }
 

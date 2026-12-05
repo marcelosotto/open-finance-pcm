@@ -27,6 +27,7 @@ public static class RotasDaApi
         api.MapPost("/chamadas/consultas", ConsultarChamadas);
         Desempenho.RotasDoDesempenho.Mapear(api);
         Ocorrencias.RotasDasOcorrencias.Mapear(api);
+        Metas.RotasDasMetas.Mapear(api);
         api.Map("/{**resto}", (HttpContext contexto) =>
             Problemas.Criar(contexto, StatusCodes.Status501NotImplemented, "nao-implementado", "Rota prevista no contrato, ainda não implementada"));
     }

@@ -34,10 +34,12 @@ internal sealed class NotificadorFalso : INotificador
 
 public sealed class AvaliacaoDasOcorrenciasTests
 {
+    private Pcm.Servico.Metas.MetasEmMemoria Metas { get; } = new();
+
     private static readonly Guid Alfa = Guid.Parse(EventosDeTeste.BancoAlfa);
     private const string Endpoint = "/open-banking/accounts/v2/accounts/{accountId}/balances";
 
-    private static (AvaliacaoDasOcorrencias, DesempenhoEmMemoria, OcorrenciasEmMemoria, NotificadorFalso, FakeTimeProvider) Montar()
+    private (AvaliacaoDasOcorrencias, DesempenhoEmMemoria, OcorrenciasEmMemoria, NotificadorFalso, FakeTimeProvider) Montar()
     {
         var desempenho = new DesempenhoEmMemoria();
         var repositorio = new OcorrenciasEmMemoria();
@@ -47,7 +49,7 @@ public sealed class AvaliacaoDasOcorrenciasTests
 #pragma warning disable CA2000 // O HttpClient fica com o cliente, como no AddHttpClient.
         var migracoes = new AplicacaoDasMigracoes(new ClienteClickHouse(new HttpClient(), opcoes), opcoes, NullLogger<AplicacaoDasMigracoes>.Instance);
 #pragma warning restore CA2000
-        var avaliacao = new AvaliacaoDasOcorrencias(desempenho, repositorio, notificador, opcoes, migracoes, tempo, NullLogger<AvaliacaoDasOcorrencias>.Instance);
+        var avaliacao = new AvaliacaoDasOcorrencias(desempenho, repositorio, Metas, notificador, opcoes, migracoes, tempo, NullLogger<AvaliacaoDasOcorrencias>.Instance);
         return (avaliacao, desempenho, repositorio, notificador, tempo);
     }
 
@@ -113,6 +115,23 @@ public sealed class AvaliacaoDasOcorrenciasTests
         Assert.Contains(abertas, o => o.Chave.Validacao == "VAL-66" && o.Severidade == Severidade.Alta && o.Evidencias.Count == 0);
         Assert.Contains(abertas, o => o.Chave.Validacao == "VAL-68" && o.Chave.Endpoint.Length == 0);
         Assert.Null(AvaliacaoDasOcorrencias.Filtro("VAL-68"));
+    }
+
+    [Fact]
+    public async Task Limites_acima_da_meta_interna_abrem_a_VAL_69()
+    {
+        var (avaliacao, desempenho, repositorio, _, _) = Montar();
+        desempenho.Chamadas.AddRange(Enumerable.Range(1, 60).Select(i => C(EventosDeTeste.Agora.AddSeconds(-i), 429, 50)));
+        desempenho.Chamadas.AddRange(Enumerable.Range(1, 10).Select(i => C(EventosDeTeste.Agora.AddMinutes(-i), 200, 300)));
+        await avaliacao.Avaliar(CancellationToken.None);
+        var limites = Assert.Single(await repositorio.Abertas(["VAL-69"], CancellationToken.None));
+        Assert.Equal((Severidade.Alta, 60L, ""), (limites.Severidade, limites.Contagem, limites.Chave.Endpoint));
+
+        // Com a meta interna em 100, o recálculo não aponta mais: fecha.
+        await Metas.Salvar(new Pcm.Dominio.Metas.Metas(new Dictionary<string, double> { ["limites_por_dia"] = 100 }, 2), 1,
+            new Pcm.Servico.Metas.MudancaDeMetas(EventosDeTeste.Agora, "helena", "engenharia", "ajuste", new Dictionary<string, double>(), new Dictionary<string, double>(), null), CancellationToken.None);
+        await avaliacao.Avaliar(CancellationToken.None);
+        Assert.Empty(await repositorio.Abertas(["VAL-69"], CancellationToken.None));
     }
 }
 

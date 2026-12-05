@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Validador PCM — API de consulta e configuração
-  version: 0.4.0
+  version: 0.5.0
   summary: API do Validador PCM para o BFF do back-office da plataforma.
   description: |
     Só o BFF chama esta API, por mTLS interno ou token de serviço (PA31).
@@ -1087,6 +1087,7 @@ components:
         situacao: { type: string, enum: [provisorio, fechado] }
         marcaDagua: { type: string, format: date-time }
         estimativa: { type: boolean }
+        base: { type: string, const: medicao-da-instituicao }
 
     PrazoDeHoje:
       type: object
@@ -1172,10 +1173,12 @@ components:
             type: object
             required: [indicador, metaInterna]
             properties:
-              indicador: { type: string }
-              metaOficial: { type: number, readOnly: true }
-              metaInterna: { type: number }
-              margemAmarela: { type: number, description: 'Fração da meta consumida que liga o amarelo (ex.: 0,8)' }
+              indicador: { type: string, enum: [disponibilidade_diaria, disponibilidade_longa, sucesso, limites_por_dia], description: 'Os indicadores do desempenho com meta (spec 011); os do reporte entram com o lote.' }
+              nome: { type: string, readOnly: true }
+              sentido: { type: string, enum: [maior-melhor, menor-melhor], readOnly: true }
+              metaOficial: { type: [number, 'null'], readOnly: true, description: 'O vermelho; nula quando não há meta oficial.' }
+              metaInterna: { type: number, description: 'O amarelo; nunca mais frouxa que a oficial (RN61).' }
+              margemAmarela: { type: number, description: 'Fração da meta consumida que liga o amarelo (ex.: 0,8); não usada pelos indicadores do desempenho.' }
 
     Antecedencias:
       type: object
