@@ -73,6 +73,10 @@ public static class Classificacao
         $"role = '{Papel}' AND source IN ({string.Join(", ", Fontes.Select(f => $"'{f}'"))})";
 
     /// <summary>A chamada que entra no P95 (sucesso pela <see cref="Classificar"/>) em SQL.</summary>
+    /// <summary>A chamada que conta como erro na disponibilidade (pela <see cref="Classificar"/>) em SQL, para as evidências.</summary>
+    public const string CondicaoSqlDoErro =
+        "ifNull(status_code IN (408, 422) OR (status_code >= 500 AND status_code != 529) OR (status_code IS NULL AND outcome = 'connection-failure'), 0) AND process_timespan > 0 AND outcome != 'cancelled-before-send'";
+
     public const string CondicaoSqlDoSucesso =
         "status_code BETWEEN 200 AND 299 AND process_timespan > 0 AND outcome != 'cancelled-before-send'";
 }

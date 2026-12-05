@@ -109,7 +109,7 @@ public sealed class DesempenhoTests(Infraestrutura infra)
             errosEsperados.Select(e => (e.StatusCode, e.ErrorCode, e.Outcome, e.Ocorrencias)).Order(),
             errosNoBanco.Select(e => (e.StatusCode, e.ErrorCode, e.Outcome, e.Ocorrencias)).Order());
 
-        foreach (var filtro in new[] { new FiltroDeEvidencia(null, null, null, true), new FiltroDeEvidencia(503, null, null, false), new FiltroDeEvidencia(null, "SERVICE_UNAVAILABLE", null, false), new FiltroDeEvidencia(null, null, "connection-failure", false) })
+        foreach (var filtro in new[] { new FiltroDeEvidencia(null, null, null, true), new FiltroDeEvidencia(null, null, null, false, Erros: true), new FiltroDeEvidencia(503, null, null, false), new FiltroDeEvidencia(null, "SERVICE_UNAVAILABLE", null, false), new FiltroDeEvidencia(null, null, "connection-failure", false) })
         {
             var noBancoEvidencias = await leitura.Evidencias(dia, grupo, filtro, Cancelamento);
             var esperadas = await memoria.Evidencias(dia, grupo, filtro, Cancelamento);

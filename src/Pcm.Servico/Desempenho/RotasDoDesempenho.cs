@@ -125,21 +125,8 @@ public static class RotasDoDesempenho
     private static async Task<IReadOnlyList<TransmissoraDoMes>> DoMes(
         ILeituraDoDesempenho leitura, DateOnly inicio, DateOnly fim, DateOnly hoje, Guid? transmissora, CancellationToken cancelamento)
     {
-        var referencia = fim < hoje ? fim : hoje;
-        var linhas = await leitura.Dias(referencia.AddDays(-89) < inicio ? referencia.AddDays(-89) : inicio, fim, transmissora, cancelamento).ConfigureAwait(false);
-        var aberto = hoje >= inicio && hoje <= fim;
-        bool NoMes(LinhaDoDesempenho l) => l.Dia.Dia >= inicio && l.Dia.Dia <= fim;
-        return [.. linhas.Where(l => NoMes(l) && l.Nivel == "transmissora" && l.Dia.Totais.Chamadas > 0)
-            .Select(l => l.Grupo.Transmissora)
-            .Distinct()
-            .Select(id => new TransmissoraDoMes(
-                id,
-                [.. linhas.Where(l => l.Nivel == "endpoint" && l.Grupo.Transmissora == id && NoMes(l))
-                    .GroupBy(l => l.Grupo)
-                    .Select(g => new EndpointDoMes(g.Key.Endpoint, g.Key.HttpMethod, g.Key.Versao, [.. g.Select(l => l.Dia).OrderBy(d => d.Dia)], aberto))],
-                [.. linhas.Where(l => l.Nivel == "transmissora" && l.Grupo.Transmissora == id && NoMes(l)).Select(l => l.Dia)],
-                [.. linhas.Where(l => l.Nivel == "transmissora" && l.Grupo.Transmissora == id).Select(l => l.Dia)],
-                referencia))];
+        var linhas = await leitura.Dias(MontagemDoMes.InicioDaLeitura(inicio, fim, hoje), fim, transmissora, cancelamento).ConfigureAwait(false);
+        return MontagemDoMes.Transmissoras(linhas, inicio, fim, hoje);
     }
 
     private static async Task<IResult> Transmissoras(HttpContext contexto, ILeituraDoDesempenho leitura, TimeProvider tempo)

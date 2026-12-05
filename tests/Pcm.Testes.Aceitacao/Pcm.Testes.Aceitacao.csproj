@@ -23,6 +23,7 @@
   <ItemGroup>
     <ReqnrollFeatureFiles Include="../../docs/01-requisitos/gherkin/recebimento-de-eventos.feature" Link="Funcionalidades/recebimento-de-eventos.feature" />
     <ReqnrollFeatureFiles Include="../../docs/01-requisitos/gherkin/desempenho-das-transmissoras.feature" Link="Funcionalidades/desempenho-das-transmissoras.feature" />
+    <ReqnrollFeatureFiles Include="../../docs/01-requisitos/gherkin/alertas-e-tratamento.feature" Link="Funcionalidades/alertas-e-tratamento.feature" />
     <None Include="reqnroll.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>

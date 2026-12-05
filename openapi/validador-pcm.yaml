@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Validador PCM — API de consulta e configuração
-  version: 0.3.0
+  version: 0.4.0
   summary: API do Validador PCM para o BFF do back-office da plataforma.
   description: |
     Só o BFF chama esta API, por mTLS interno ou token de serviço (PA31).
@@ -1123,6 +1123,28 @@ components:
           type: array
           maxItems: 5
           items: { type: string, format: uuid }
+        apiVersion: { type: string, description: 'Versão major da API do endpoint (v2); vazia nas validações da transmissora inteira.' }
+        descricao: { type: string }
+        primeiroDia: { type: string, format: date }
+        dias:
+          type: array
+          description: 'Os dias com a falha e a contagem de cada um; dia é o último deles (clarificação da spec 003).'
+          items:
+            type: object
+            properties:
+              dia: { type: string, format: date }
+              contagem: { type: integer }
+        alertas:
+          type: array
+          description: 'Os alertas enviados, um por abertura ou reabertura (RN73).'
+          items:
+            type: object
+            properties:
+              quando: { type: string, format: date-time }
+              nivel: { $ref: '#/components/schemas/Nivel' }
+              destinos: { type: array, items: { type: string, enum: [painel, chat, incidentes, conformidade] } }
+        abertaEm: { type: string, format: date-time }
+        atualizadaEm: { type: string, format: date-time }
 
     Contraparte:
       type: object

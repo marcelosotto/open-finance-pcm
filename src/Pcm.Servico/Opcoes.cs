@@ -28,6 +28,8 @@ public sealed class OpcoesDoPcm
 
     public OpcoesDosParticipantes Participantes { get; set; } = new();
 
+    public Ocorrencias.OpcoesDosAlertas Alertas { get; set; } = new();
+
     public bool Tem(string papel) =>
         Papeis.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Contains(papel, StringComparer.OrdinalIgnoreCase);
 }

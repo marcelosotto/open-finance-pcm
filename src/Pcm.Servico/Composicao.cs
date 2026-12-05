@@ -39,14 +39,17 @@ public static class Composicao
             servicos.AddHttpClient<ClienteClickHouse>(c => c.Timeout = TimeSpan.FromSeconds(30));
             servicos.TryAddSingleton<IGravadorDeLinhas>(sp => sp.GetRequiredService<ClienteClickHouse>());
             servicos.TryAddEnumerable(ServiceDescriptor.Singleton<IVerificacaoDeProntidao, ClickHousePronto>());
+            servicos.TryAddSingleton<Desempenho.ILeituraDoDesempenho, Desempenho.LeituraDoDesempenhoNoClickHouse>();
             if (opcoes.Mongo.Conexao.Length == 0)
             {
                 servicos.TryAddSingleton<IRepositorioDeParticipantes, ParticipantesEmMemoria>();
+                servicos.TryAddSingleton<Ocorrencias.IRepositorioDeOcorrencias, Ocorrencias.OcorrenciasEmMemoria>();
             }
             else
             {
                 servicos.TryAddSingleton<IMongoClient>(_ => new MongoClient(opcoes.Mongo.Conexao));
                 servicos.TryAddSingleton<IRepositorioDeParticipantes, ParticipantesNoMongo>();
+                servicos.TryAddSingleton<Ocorrencias.IRepositorioDeOcorrencias, Ocorrencias.OcorrenciasNoMongo>();
                 servicos.TryAddEnumerable(ServiceDescriptor.Singleton<IVerificacaoDeProntidao, MongoPronto>());
             }
         }
@@ -61,12 +64,14 @@ public static class Composicao
             servicos.AddHostedService(sp => sp.GetRequiredService<SincronizadorDoColetor>());
             servicos.AddSingleton<Desempenho.CalculoDoDesempenho>();
             servicos.AddHostedService(sp => sp.GetRequiredService<Desempenho.CalculoDoDesempenho>());
+            servicos.AddHttpClient<Ocorrencias.INotificador, Ocorrencias.NotificadorPorWebhook>(c => c.Timeout = TimeSpan.FromSeconds(10));
+            servicos.AddSingleton<Ocorrencias.AvaliacaoDasOcorrencias>();
+            servicos.AddHostedService(sp => sp.GetRequiredService<Ocorrencias.AvaliacaoDasOcorrencias>());
         }
 
         if (opcoes.Tem("api"))
         {
             servicos.TryAddSingleton<ILeituraDeChamadas, LeituraNoClickHouse>();
-            servicos.TryAddSingleton<Desempenho.ILeituraDoDesempenho, Desempenho.LeituraDoDesempenhoNoClickHouse>();
             servicos.TryAddSingleton<IAtrasoDoConsumidor, AtrasoNoKafka>();
             servicos.AddHostedService<MedicaoDoAtraso>();
         }

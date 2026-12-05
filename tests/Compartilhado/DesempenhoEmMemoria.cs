@@ -101,6 +101,7 @@ internal sealed class DesempenhoEmMemoria : ILeituraDoDesempenho
         var doDia = Validas.Where(c => c.Dia == dia && c.Grupo == grupo);
         var escolhidas = filtro.Lentas
             ? doDia.Where(c => c.Sucesso).OrderByDescending(c => c.ProcessTimespan).ThenByDescending(c => c.Timestamp)
+            : filtro.Erros ? doDia.Where(c => c.Contagem().Classe == ClasseDaChamada.Erro).OrderByDescending(c => c.Timestamp)
             : doDia.Where(c => filtro.StatusCode is { } s ? c.StatusCode == s : filtro.ErrorCode is { } e ? c.ErrorCode == e : c.Outcome == filtro.Outcome)
                 .OrderByDescending(c => c.Timestamp);
         return Task.FromResult<IReadOnlyList<Evidencia>>([.. escolhidas.Take(5)

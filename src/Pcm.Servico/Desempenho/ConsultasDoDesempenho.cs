@@ -19,7 +19,7 @@ public sealed record P95DoGrupo(long? P95, long Chamadas, string FrequencyClass)
 public sealed record GrupoBrutoDeErro(int? StatusCode, string ErrorCode, string Outcome, bool TempoValido, long Ocorrencias, DateTimeOffset PrimeiraEm, DateTimeOffset UltimaEm);
 
 /// <summary>O que pedir nas evidências (RN58): um status, um código, um <c>outcome</c> ou as mais lentas.</summary>
-public sealed record FiltroDeEvidencia(int? StatusCode, string? ErrorCode, string? Outcome, bool Lentas);
+public sealed record FiltroDeEvidencia(int? StatusCode, string? ErrorCode, string? Outcome, bool Lentas, bool Erros = false);
 
 /// <summary>
 /// O SQL do desempenho (research R2 da spec 002): o banco deduplica (<c>FINAL</c>), recorta (RN48) e agrupa; quem
@@ -107,6 +107,10 @@ public static class ConsultasDoDesempenho
         if (filtro.Lentas)
         {
             condicao = Classificacao.CondicaoSqlDoSucesso;
+        }
+        else if (filtro.Erros)
+        {
+            condicao = Classificacao.CondicaoSqlDoErro;
         }
         else if (filtro.StatusCode is { } status)
         {
